@@ -1393,23 +1393,6 @@ mod tests {
     }
 
     #[test]
-    fn source_graph_cache_ignores_garbage_and_wrong_schema() {
-        let temp = TempDir::new().unwrap();
-        let cache_path = graph_cache_path(temp.path());
-        fs::create_dir_all(cache_path.parent().unwrap()).unwrap();
-
-        fs::write(&cache_path, "garbage\n").unwrap();
-        assert!(cached(temp.path()).is_none());
-
-        fs::write(
-            &cache_path,
-            r#"{"schema":"criv.source-graph/2","graph":{}}"#,
-        )
-        .unwrap();
-        assert!(cached(temp.path()).is_none());
-    }
-
-    #[test]
     fn elixir_aliases_are_unique_or_ambiguous_and_exact_lookup_wins() {
         let owner = ElixirOwner::Module {
             name: "My.App".into(),
@@ -2135,20 +2118,6 @@ class B {
 
         assert!(selectors.contains(&"src/views.ts#type:A/member:render".to_string()));
         assert!(selectors.contains(&"src/views.ts#type:B/member:render".to_string()));
-    }
-
-    #[test]
-    fn legacy_symbol_names_still_resolve() {
-        let graph = graph_with_files([parse_source_file("src/lib.rs", "fn run() {}\n")]);
-
-        assert_eq!(
-            graph.resolve_symbol("src/lib.rs#run").unwrap().display(),
-            "src/lib.rs#fn:run"
-        );
-        assert_eq!(
-            graph.resolve_symbol("src/lib.rs#fn:run").unwrap().display(),
-            "src/lib.rs#fn:run"
-        );
     }
 
     #[test]

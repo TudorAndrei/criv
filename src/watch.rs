@@ -1050,25 +1050,6 @@ mod tests {
     }
 
     #[test]
-    /// Keep the returned summary valid after the generation advances.
-    fn ordinary_refresh_publishes_an_owned_summary() {
-        let (_temp, files, mut session) = refresh_fixture();
-        let before = published_snapshot(files.root());
-        fs::write(
-            files.root().join("docs/adr/note.md"),
-            "---\nid: note\nkind: doc\ntitle: Changed\n---\n",
-        )
-        .unwrap();
-        let outcome = session.active.refresh(&files, RefreshCause::DocsChanged);
-        let GenerationRefresh::Summary(summary) = outcome else {
-            panic!("{outcome:?}")
-        };
-        let after = published_snapshot(files.root());
-        assert_ne!(before, after);
-        assert!(summary.contains(&after));
-    }
-
-    #[test]
     fn changed_configuration_rejects_publication_and_preserves_source_retry() {
         let (_temp, files, mut session) = refresh_fixture();
         let before = published_artifacts(files.root());

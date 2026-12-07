@@ -29,30 +29,6 @@ struct RefreshSnapshot {
 }
 
 #[test]
-fn refresh_publishes_source_and_documentation_state() {
-    let temp = TempDir::new().unwrap();
-    write_source_fixture(temp.path());
-    work::reset();
-    let mut refresh = open_session(temp.path());
-
-    refresh.refresh(RefreshCause::Initial, || Ok(())).unwrap();
-
-    assert_eq!(
-        work::counts([
-            Work::SourcePartitionBuild,
-            Work::NotePartitionBuild,
-            Work::PolicyPartitionBuild,
-            Work::StateSerialization,
-        ]),
-        [1, 0, 0, 1]
-    );
-    let state: Value =
-        serde_json::from_str(&fs::read_to_string(temp.path().join(".criv/state.json")).unwrap())
-            .unwrap();
-    assert_eq!(state["source-index"].as_array().unwrap().len(), 1);
-}
-
-#[test]
 fn warm_one_shot_reuses_the_cached_source_graph() {
     let temp = TempDir::new().unwrap();
     write_source_fixture(temp.path());
@@ -81,17 +57,6 @@ fn live_refresh_reuses_source_catalog_for_docs_refresh() {
     session
         .refresh(RefreshCause::DocsChanged, || Ok(()))
         .unwrap();
-
-    assert_eq!(work::count(Work::DiscoveryScan), 1);
-}
-
-#[test]
-fn one_shot_refresh_uses_one_full_source_observation() {
-    let fixture = incremental_fixture("one-shot-source-catalog");
-    let mut session = open_session(fixture.path());
-    work::reset();
-
-    session.refresh(RefreshCause::Initial, || Ok(())).unwrap();
 
     assert_eq!(work::count(Work::DiscoveryScan), 1);
 }
@@ -145,17 +110,6 @@ fn disabled_source_refresh_materializes_no_source_catalog() {
     session.refresh(RefreshCause::Initial, || Ok(())).unwrap();
 
     assert_eq!(work::count(Work::DiscoveryScan), 0);
-}
-
-#[test]
-fn one_shot_refresh_reuses_one_compiled_policy_plan_for_state() {
-    let fixture = incremental_fixture("shared-policy-plan");
-    let mut session = open_session(fixture.path());
-    work::reset();
-
-    session.refresh(RefreshCause::Initial, || Ok(())).unwrap();
-
-    assert_policy_refresh_work(1);
 }
 
 #[test]

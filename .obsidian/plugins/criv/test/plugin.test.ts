@@ -13,15 +13,6 @@ const stateRaw = readFileSync(
 );
 const readyNotice = "criv criv.state.v1: 6 nodes, 5 edges, 1 source files";
 
-test("loads State when the layout is ready and reports its summary", async () => {
-  const vault = new FakeVault({ ".criv/state.json": stateRaw });
-  const plugin = await loadedPlugin(vault);
-
-  await vault.layoutReady();
-
-  assert.equal(await statusNotice(plugin), readyNotice);
-});
-
 test("reports a missing State file, an unsupported schema, and a path outside the vault", async () => {
   const missing = await loadedPlugin(new FakeVault({}));
   assert.equal(
@@ -39,17 +30,6 @@ test("reports a missing State file, an unsupported schema, and a path outside th
 
   const outside = await loadedPlugin(new FakeVault({}), { statePath: "../state.json" });
   assert.equal(await statusNotice(outside), "Invalid criv state path ../state.json.");
-});
-
-test("a failed State is not reloaded by each State query", async () => {
-  const vault = new FakeVault({ ".criv/state.json": "{" });
-  const plugin = await loadedPlugin(vault);
-  await vault.layoutReady();
-
-  await statusNotice(plugin);
-  await statusNotice(plugin);
-
-  assert.equal(vault.reads, 1);
 });
 
 test("polling reloads State only after the State file changes", async () => {

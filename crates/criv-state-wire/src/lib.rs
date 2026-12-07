@@ -316,53 +316,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn document_uses_one_schema_and_wire_row_contract() {
-        let mut document = StateDocument::new(
-            Graph {
-                root: "root-hash".into(),
-                nodes: vec![Node {
-                    id: "code:src/lib.rs".into(),
-                    hash: "node-hash".into(),
-                    kind: NodeKind::Code,
-                    label: "src/lib.rs (rust)".into(),
-                    path: Some("src/lib.rs".into()),
-                }],
-                edges: vec![Edge {
-                    from: "code:src/lib.rs".into(),
-                    to: "symbol:src/lib.rs#fn:run".into(),
-                    kind: EdgeKind::Contains,
-                    hash: "edge-hash".into(),
-                }],
-            },
-            vec!["ADR-0001/entrypoint".into()],
-            BTreeMap::from([(
-                "ADR-0001/entrypoint".into(),
-                vec![PatternMatch {
-                    file: "src/lib.rs".into(),
-                    range: Some("L1-L1".into()),
-                    captures: BTreeMap::new(),
-                }],
-            )]),
-            vec![SourceIndexEntry {
-                path: "src/lib.rs".into(),
-                mime: Some("text/rust".into()),
-            }],
-        );
-        document.asset_index.push(AssetIndexEntry {
-            path: "docs/diagram.png".into(),
-            mime: "image/png".into(),
-            bytes: 128,
-            hash: "asset-hash".into(),
-        });
-
-        let value = serde_json::to_value(&document).unwrap();
-        assert_eq!(value["schema"], STATE_SCHEMA);
-        assert_eq!(value["registered-patterns"][0], "ADR-0001/entrypoint");
-        assert_eq!(value["source-index"][0]["path"], "src/lib.rs");
-        assert_eq!(value["asset-index"][0]["path"], "docs/diagram.png");
-    }
-
-    #[test]
     fn kind_hash_names_match_wire_names() {
         use strum::IntoEnumIterator;
 

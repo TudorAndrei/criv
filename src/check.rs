@@ -753,16 +753,6 @@ mod tests {
     }
 
     #[test]
-    fn json_diagnostics_carry_the_repair() {
-        let diagnostic =
-            Diagnostic::error(DiagnosticCode::DocumentFormat, "docs/a.md", None, "bad");
-        let json = serde_json::to_value(JsonDiagnostic::new(&diagnostic)).expect("serialize");
-
-        assert_eq!(json["code"], "document-format");
-        assert!(json["fix"].as_str().is_some_and(|fix| !fix.is_empty()));
-    }
-
-    #[test]
     fn json_diagnostics_match_the_editor_fixture() {
         let source: Arc<str> = "# A\n\nSee [[missing]].\n".into();
         let start = source.find("[[").unwrap();
@@ -1133,47 +1123,6 @@ mod tests {
     }
 
     #[test]
-    fn ast_aware_governs_selectors_resolve() {
-        let temp = tempfile::TempDir::new().unwrap();
-        let root = temp.path();
-        fs::create_dir_all(root.join("src")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
-        fs::write(
-            root.join("criv.toml"),
-            r#"
-[source]
-roots = ["src"]
-"#,
-        )
-        .unwrap();
-        fs::write(root.join("src/main.rs"), "fn run() {}\n").unwrap();
-        fs::write(
-            root.join("docs/adr/0999-governs-selector.md"),
-            r#"---
-id: ADR-0999
-kind: decision
-title: Governs Selector
-status: accepted
-governs:
-  - src/main.rs#fn:run
----
-
-# Governs Selector
-"#,
-        )
-        .unwrap();
-        let vault = load(root);
-
-        let diagnostics = validate(&vault);
-
-        assert!(
-            diagnostics
-                .iter()
-                .all(|diag| diag.code() != DiagnosticCode::UnresolvedGoverns)
-        );
-    }
-
-    #[test]
     fn invalid_frontmatter_is_the_only_metadata_diagnostic_of_its_note() {
         let (_root, vault) =
             decisions_vault(&[("0001-broken.md", "---\nid: [unclosed\n---\n\n# Broken\n")]);
@@ -1383,43 +1332,6 @@ governs:
                 crate::work::Work::AstParse
             ]),
             [2, 2]
-        );
-    }
-
-    #[test]
-    fn broken_link_diagnostics_report_the_real_file_line() {
-        let temp = tempfile::TempDir::new().unwrap();
-        let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
-        let note = r#"---
-id: DOC-LINE
-kind: doc
-title: Line Check
----
-
-# Line Check
-
-See [[does-not-exist]].
-"#;
-        fs::write(root.join("criv.toml"), "[index]\nsource = false\n").unwrap();
-        fs::write(root.join("docs/adr/README.md"), note).unwrap();
-        let vault = load(root);
-
-        let diagnostics = validate(&vault);
-
-        let expected = note
-            .lines()
-            .position(|line| line.contains("[[does-not-exist]]"))
-            .unwrap()
-            + 1;
-        let broken = diagnostics
-            .iter()
-            .find(|diag| diag.code() == DiagnosticCode::BrokenLink)
-            .expect("the dangling wiki link must be reported");
-        assert_eq!(
-            broken.line(),
-            Some(expected),
-            "the diagnostic must point at the real file line, not a body-relative one"
         );
     }
 

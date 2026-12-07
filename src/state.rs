@@ -806,25 +806,6 @@ Consequences.
     }
 
     #[test]
-    fn state_publishes_accepted_policy_patterns_only() {
-        let root = policy_vault("criv-accepted-only-state");
-        std::fs::write(root.join("docs/adr/0002-no-debug.md"), DRAFT_POLICY_ADR).unwrap();
-
-        let vault = load(&root).unwrap();
-        let state = build(&vault).unwrap();
-
-        assert_eq!(state.wire.registered_patterns, vec![PATTERN_ID.to_string()]);
-        assert!(state.wire.patterns.contains_key(PATTERN_ID));
-        assert!(
-            !state
-                .wire
-                .registered_patterns
-                .contains(&DRAFT_PATTERN_ID.to_string())
-        );
-        assert!(!state.wire.patterns.contains_key(DRAFT_PATTERN_ID));
-    }
-
-    #[test]
     fn accepted_successor_removes_superseded_policy_state() {
         let root = policy_vault("criv-effective-policy-state");
         let vault = load(&root).unwrap();

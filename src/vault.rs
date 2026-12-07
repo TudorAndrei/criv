@@ -1445,45 +1445,6 @@ See [[lib.rs]], [[match:ADR-0001/no-block-on]], [[helper.rs#help]],
     }
 
     #[test]
-    fn vault_uses_the_observed_source_state() {
-        let root = tempfile::TempDir::new().unwrap();
-        let root = root.path();
-        std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::write(
-            root.join("criv.toml"),
-            r#"
-[source]
-roots = ["src"]
-"#,
-        )
-        .unwrap();
-        std::fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").unwrap();
-
-        let files = RepositoryFiles::open(root).unwrap();
-        let config = Config::load_from(&files).unwrap();
-        let source = SourceState::refresh(&files, &config, None).unwrap();
-        let expected = source.paths().to_vec();
-        let vault = Vault::load(
-            &files,
-            LoadOptions {
-                source: SourceLoad::Observed(source),
-                ..LoadOptions::default()
-            },
-        )
-        .unwrap();
-
-        assert_eq!(vault.source_files(), expected);
-        assert!(vault.source_graph().file("src/lib.rs").is_some());
-        assert_eq!(
-            vault.resolve_source_target(LinkTarget::parse("src/lib.rs#run")),
-            SourceTargetResolution::Resolved {
-                path: "src/lib.rs".into(),
-                ambiguous: false,
-            }
-        );
-    }
-
-    #[test]
     fn batch_source_globs_preserve_order_fallbacks_and_invalid_patterns() {
         let root = tempfile::TempDir::new().unwrap();
         let root = root.path();

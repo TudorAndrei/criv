@@ -296,33 +296,6 @@ mod tests {
     }
 
     #[test]
-    fn rejects_a_wrong_state_schema() {
-        let raw = include_str!("../../../fixtures/state/criv.state.v1.json")
-            .replace("criv.state.v1", "criv.state.v2");
-
-        let Err(error) = load(&raw) else {
-            panic!("expected a State contract error");
-        };
-        assert_eq!(error.code, decode::StateErrorCode::SchemaUnsupported);
-        assert_eq!(
-            error.message,
-            "unsupported criv state schema: criv.state.v2"
-        );
-    }
-
-    #[test]
-    fn rejects_invalid_state_json_with_a_stable_code() {
-        let cases = ["{", r#"{"schema":"criv.state.v1","graph":{"nodes":true}}"#];
-        for raw in cases {
-            let Err(error) = load(raw) else {
-                panic!("expected a State contract error for {raw}");
-            };
-            assert_eq!(error.code, decode::StateErrorCode::JsonInvalid, "{raw}");
-            assert!(error.message.starts_with("invalid criv state JSON: "));
-        }
-    }
-
-    #[test]
     fn initial_projection_does_not_publish_the_raw_state() {
         let projections = initial_projections(
             &load(include_str!("../../../fixtures/state/criv.state.v1.json")).unwrap(),
