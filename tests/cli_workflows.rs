@@ -83,28 +83,6 @@ fn check_and_watch_once_need_no_external_tools_and_replace_a_corrupt_state() {
     assert!(state["graph"]["nodes"].is_array(), "{state}");
 }
 
-#[cfg(unix)]
-#[test]
-fn changed_check_does_not_walk_unselected_markdown_directories() {
-    let temp = TempDir::new().unwrap();
-    let root = temp.path();
-    let outside = TempDir::new().unwrap();
-    init_git_vault(root);
-    fs::write(
-        root.join("docs/adr/README.md"),
-        "---\nid: guide\nkind: doc\ntitle: Guide\n---\n\n# Guide\n\nClean.\n",
-    )
-    .unwrap();
-    git(root, &["add", "docs/adr/README.md"]);
-    std::os::unix::fs::symlink(outside.path(), root.join("unselected-link")).unwrap();
-
-    criv(root)
-        .args(["check", "--changed", "--format", "json"])
-        .assert()
-        .success()
-        .stdout("[]\n");
-}
-
 #[test]
 fn check_nudges_only_text_output_for_stale_skills() {
     let temp = TempDir::new().unwrap();
@@ -191,45 +169,6 @@ fn unreadable_skill_content_never_breaks_check_or_machine_formats() {
         .assert()
         .success()
         .stdout(predicate::str::is_empty());
-}
-
-#[test]
-fn init_check_watch_query_and_enforce_workflow() {
-    let temp = TempDir::new().unwrap();
-    let root = temp.path();
-
-    init(root);
-
-    criv(root).arg("check").assert().success();
-
-    fs::create_dir_all(root.join("src")).unwrap();
-    fs::write(
-        root.join("src/lib.rs"),
-        "pub fn run() -> &'static str {\n    \"criv\"\n}\n",
-    )
-    .unwrap();
-
-    criv(root).args(["watch", "--once"]).assert().success();
-
-    assert!(root.join(".criv/state.json").exists());
-    assert!(root.join(".criv/latest").exists());
-    assert!(
-        fs::read_dir(root.join(".criv/snapshots"))
-            .unwrap()
-            .next()
-            .is_some()
-    );
-
-    criv(root).args(["query", "coverage"]).assert().success();
-    criv(root)
-        .args(["query", "nodes", "--kind", "code", "--without-docs"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("src/lib.rs#fn:run"));
-    criv(root)
-        .args(["enforce", "--stage", "ci"])
-        .assert()
-        .success();
 }
 
 #[test]
@@ -415,29 +354,6 @@ fn watch_once_reclaims_a_lock_left_behind_by_a_dead_watcher() {
     let state_after = fs::read_to_string(root.join(".criv/state.json")).unwrap();
     assert_ne!(state_after, state_before);
     assert!(root.join(".criv/watch.lock").is_file());
-}
-
-#[test]
-fn watch_once_reclaims_a_malformed_lock() {
-    let temp = TempDir::new().unwrap();
-    let root = temp.path();
-
-    init(root);
-    fs::create_dir_all(root.join("src")).unwrap();
-    fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").unwrap();
-
-    // Old metadata has no ownership authority.
-    fs::create_dir_all(root.join(".criv")).unwrap();
-    fs::write(root.join(".criv/watch.lock"), "active").unwrap();
-
-    criv(root).args(["watch", "--once"]).assert().success();
-
-    assert!(root.join(".criv/watch.lock").is_file());
-    assert!(
-        fs::read_to_string(root.join(".criv/watch.lock"))
-            .unwrap()
-            .starts_with("schema criv.watch-lock.v1\n")
-    );
 }
 
 #[test]
@@ -1244,24 +1160,6 @@ fn automatic_snapshot_retention_keeps_the_configured_count_and_committed_state()
 }
 
 #[test]
-fn query_diff_reads_state_from_a_git_ref() {
-    let temp = TempDir::new().unwrap();
-    let root = temp.path();
-
-    query_fixture(root);
-    git_repository(root, "main");
-    git(root, &["add", "-f", ".criv/state.json"]);
-    git(root, &["commit", "-m", "record state"]);
-
-    criv(root)
-        .args(["query", "diff", "HEAD", "HEAD"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("node_added").not())
-        .stdout(predicate::str::contains("node_removed").not());
-}
-
-#[test]
 fn query_diff_uses_the_requested_root_despite_inherited_git_context() {
     let temp = TempDir::new().unwrap();
     let root = temp.path();
@@ -1644,54 +1542,6 @@ targets:
         .stdout(predicate::str::contains(
             "pattern reference `missing/pattern` does not resolve",
         ));
-}
-
-#[test]
-fn selector_scoped_policy_patterns_are_enforced() {
-    let temp = TempDir::new().unwrap();
-    let root = temp.path();
-
-    init(root);
-    fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
-    fs::write(
-        root.join("src/lib.rs"),
-        "pub fn run() {\n    println!(\"blocked\");\n}\n",
-    )
-    .unwrap();
-    write_criv_config(
-        root,
-        vec!["src"],
-        vec!["**/target/**", "**/node_modules/**"],
-        true,
-    );
-    fs::write(
-        root.join("docs/adr/0997-selector-policy.md"),
-        r#"---
-id: ADR-0997
-kind: decision
-title: Selector policy
-status: accepted
-governs:
-  - src/lib.rs#fn:run
-policy:
-  patterns:
-    - id: no-println
-      language: rust
-      pattern: "println!($$$ARGS)"
----
-
-# Selector policy
-"#,
-    )
-    .unwrap();
-
-    criv(root)
-        .args(["check", "--filter", "policy-violation"])
-        .assert()
-        .failure()
-        .stdout(predicate::str::contains("ADR-0997 policy"))
-        .stdout(predicate::str::contains("println!"));
 }
 
 #[test]

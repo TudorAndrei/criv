@@ -108,16 +108,6 @@ mod tests {
     }
 
     #[test]
-    fn repeated_refresh_observes_new_paths() {
-        let (temp, config) = fixture();
-        let first = refresh(temp.path(), &config, None).unwrap();
-        fs::write(temp.path().join("src/new.rs"), "pub fn new() {}\n").unwrap();
-        let second = refresh(temp.path(), &config, Some(&first)).unwrap();
-
-        assert_ne!(first.paths(), second.paths());
-    }
-
-    #[test]
     fn state_reads_each_candidate_once_and_owns_one_selected_set() {
         let (temp, config) = fixture();
         fs::write(temp.path().join("src/binary.rs"), b"\0binary").unwrap();

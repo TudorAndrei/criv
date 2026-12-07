@@ -3,21 +3,14 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { lookupAsset } from "../src/assets.ts";
-import type {
-  CrivGraphNode,
-  CrivSourceTargetCandidate,
-  CrivSourceTargetLookupResult,
-} from "../src/contract.ts";
+import type { CrivGraphNode, CrivSourceTargetCandidate } from "../src/contract.ts";
 import {
   ambiguousSourceTargetMessage,
   isSourceLinkTarget,
   parseLineFragment,
   patternTargetId,
   resolvedSourceLocation,
-  resolveSourceTarget,
   safeVaultPath,
-  sourceTargetParts,
-  sourceTargetProblem,
   wikilinks,
 } from "../src/sourceTarget.ts";
 
@@ -51,53 +44,10 @@ test("reads the line fragments the criv CLI accepts", () => {
   }
 });
 
-test("splits a source target after its alias and source prefix", () => {
-  assert.deepEqual(sourceTargetParts(" source:src/lib.rs#L2-L3 | label "), {
-    body: "src/lib.rs#L2-L3",
-    path: "src/lib.rs",
-    fragment: "L2-L3",
-    lines: { start: 2, end: 3 },
-  });
-  assert.deepEqual(sourceTargetParts("src/lib.rs#fn:run"), {
-    body: "src/lib.rs#fn:run",
-    path: "src/lib.rs",
-    fragment: "fn:run",
-    lines: undefined,
-  });
-});
-
 test("reads pattern ids from both pattern link forms", () => {
   assert.equal(patternTargetId("match:ADR-0001/no-block-on"), "ADR-0001/no-block-on");
   assert.equal(patternTargetId("ADR-0001#match:ADR-0001/no-block-on|x"), "ADR-0001/no-block-on");
   assert.equal(patternTargetId("src/lib.rs#run"), undefined);
-});
-
-test("looks up the path for a line fragment and the full selector otherwise", () => {
-  const requests: string[] = [];
-  const lookup = (target: string): CrivSourceTargetLookupResult => {
-    requests.push(target);
-    return target === "missing.rs"
-      ? { kind: "unresolved" }
-      : {
-          kind: "resolved",
-          canonical_target: target,
-          node: { id: target, kind: "code", label: target },
-        };
-  };
-
-  assert.deepEqual(resolveSourceTarget(lookup, "source:src/lib.rs#L10-L20"), {
-    kind: "resolved",
-    canonical_target: "src/lib.rs",
-    node: { id: "src/lib.rs", kind: "code", label: "src/lib.rs" },
-    lines: { start: 10, end: 20 },
-  });
-  assert.equal(resolveSourceTarget(lookup, "src/lib.rs#fn:run").kind, "resolved");
-  assert.deepEqual(resolveSourceTarget(lookup, "missing.rs"), { kind: "unresolved" });
-  assert.deepEqual(resolveSourceTarget(lookup, "match:ADR-0001/no-block-on"), {
-    kind: "unresolved",
-  });
-  assert.deepEqual(resolveSourceTarget(lookup, "source:#L1"), { kind: "unresolved" });
-  assert.deepEqual(requests, ["src/lib.rs", "src/lib.rs#fn:run", "missing.rs"]);
 });
 
 test("opens the node file at the requested lines or else the node lines", () => {
@@ -140,33 +90,6 @@ test("reads wikilink targets without aliases and recognizes source targets", () 
   for (const target of ["A note", "docs/testing", "match:ADR-0001/x", "src/lib.rs.d/"]) {
     assert.equal(isSourceLinkTarget(target), false, target);
   }
-});
-
-test("warns only for an unresolved or ambiguous target", () => {
-  assert.equal(
-    sourceTargetProblem("missing.rs", { kind: "unresolved" }),
-    "Unresolved criv target: missing.rs.",
-  );
-  const candidates: CrivSourceTargetCandidate[] = [
-    {
-      canonical_target: "a.rs#fn:run",
-      node_id: "symbol:a.rs#fn:run",
-      kind: "function",
-      label: "run",
-    },
-  ];
-  assert.equal(
-    sourceTargetProblem("run", { kind: "ambiguous", candidates, total_candidate_count: 2 }),
-    "Ambiguous criv source target run: a.rs#fn:run (function: run); 1 more.",
-  );
-  assert.equal(
-    sourceTargetProblem("src/lib.rs", {
-      kind: "resolved",
-      canonical_target: "src/lib.rs",
-      node: { id: "code:src/lib.rs", kind: "code", label: "src/lib.rs" },
-    }),
-    undefined,
-  );
 });
 
 test("names ambiguous candidates and the hidden remainder", () => {

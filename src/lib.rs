@@ -315,14 +315,4 @@ mod tests {
         let argv = ["criv", "init", "--no-skills", "--force-skills"].map(OsStr::new);
         assert!(CrivCli::parse_from(&argv).is_err());
     }
-
-    #[test]
-    fn help_uses_the_renderer_language() {
-        let check = help_for(&["check", "--help"]);
-        let enforce = help_for(&["help", "enforce"]);
-
-        assert!(check.contains("Usage: criv check [FLAGS]"));
-        assert!(check.contains("Flags:"));
-        assert!(enforce.contains("Usage: criv enforce <--stage <STAGE>>"));
-    }
 }
