@@ -74,6 +74,6 @@ but state the reason before the push.
 ## Closing an issue
 
 Terminal outcomes are decisions, and decisions in this repository live in
-`docs/adr/`. See `docs/agents/triage-labels.md` for the rule: closing an issue as
-done or as `wontfix` requires an ADR when it settles a question about how criv
-behaves.
+`docs/decisions/`. See `docs/agents/triage-labels.md` for the rule: closing an
+issue as done or as `wontfix` requires a decision record when it settles a
+question about how criv behaves.

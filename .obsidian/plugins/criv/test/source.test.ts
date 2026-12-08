@@ -87,7 +87,7 @@ test("classifies source, pattern, and problem links but not note links", async (
   const { projections, resolver } = await loadedFixture();
 
   const ranges = crivLinkRanges(
-    "[[src/lib.rs]] [[missing.rs]] [[shared.rs]] [[match:ADR-0001/no-block-on]] [[A note]]",
+    "[[src/lib.rs]] [[missing.rs]] [[shared.rs]] [[match:DEC-20260510-local-cli-vault-architecture/no-block-on]] [[A note]]",
     projections,
     resolver,
   );
@@ -98,7 +98,7 @@ test("classifies source, pattern, and problem links but not note links", async (
       ["source", "src/lib.rs"],
       ["problem", "missing.rs"],
       ["problem", "shared.rs"],
-      ["pattern", "match:ADR-0001/no-block-on"],
+      ["pattern", "match:DEC-20260510-local-cli-vault-architecture/no-block-on"],
     ],
   );
   assert.equal(

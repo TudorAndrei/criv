@@ -6,17 +6,17 @@
   </picture>
 </h1>
 
-criv connects your architectural decisions (ADRs) to the code they govern, and
-blocks changes that break them.
+criv connects your decision records to the code they govern, and blocks changes
+that break them.
 
 ## Why
 
 Decision records drift because nothing checks them against the code. criv does:
 
-- An ADR names the source paths it governs and links to files and symbols.
-  `criv check` fails when a link no longer resolves.
-- An ADR can carry ast-grep policies. `criv enforce` blocks the commit, push, or
-  CI run that breaks one.
+- A decision record names the source paths it governs and links to files and
+  symbols. `criv check` fails when a link no longer resolves.
+- A decision record can carry ast-grep policies. `criv enforce` blocks the
+  commit, push, or CI run that breaks one.
 - `criv query` answers which decisions govern a file, and which code has no
   decision.
 
@@ -38,19 +38,23 @@ mise install
 criv init
 ```
 
-`criv init` writes `criv.toml`, the `docs/adr/` folder, and agent skills. Keep
-`.criv/` out of Git.
+`criv init` writes `criv.toml`, the `docs/decisions/` folder, and agent skills.
+Keep `.criv/` out of Git.
 
 ## Use
 
 ```sh
-criv adr new "Cache compiled policies"   # draft a decision
-criv check                               # validate decisions and their links
-criv enforce --stage commit              # block changes that break a policy
-criv query governing src/main.rs         # which decisions govern this file?
+criv decision new "Cache compiled policies"   # draft a decision
+criv check                                    # validate decisions and their links
+criv enforce --stage commit                   # block changes that break a policy
+criv query governing src/main.rs              # which decisions govern this file?
 ```
 
-An ADR declares its scope and policies in its frontmatter:
+Upgrading from an older ADR vault (`vault.adr` and `ADR-*` IDs)? Run
+`criv migrate --check` to preview the migration and `criv migrate` to convert
+your vault to `vault.decisions` and `DEC-*` records.
+
+A decision declares its scope and policies in its frontmatter:
 
 ```yaml
 governs:
@@ -76,7 +80,7 @@ for every flag, or `criv --usage-json` for the full command tree.
 - Editor viewer: `criv install-editor --editor code`.
 - Architecture diagrams and Gherkin integration live in
   [Concord](https://github.com/TudorAndrei/concord).
-- [Decision index](docs/adr/README.md).
+- [Decision index](docs/decisions/README.md).
 
 ## Develop
 

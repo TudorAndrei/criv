@@ -37,27 +37,29 @@ families grow.
 
 ## Terminal states are decisions
 
-This repository records decisions as ADRs under `docs/adr/`, and the two
-terminal triage outcomes are decisions.
+This repository records decisions under `docs/decisions/`, and the two terminal
+triage outcomes are decisions.
 
 **Closing as done.** When the work settled a question about how criv behaves —
 what a command does, what it refuses to do, what a generated artifact looks like
-— write an ADR before closing. Pure implementation of an already-decided
-behavior does not need one; changing or establishing a behavior does.
+— write a decision record before closing. Pure implementation of an
+already-decided behavior does not need one; changing or establishing a behavior
+does.
 
 **Closing as `wontfix`.** A `wontfix` is a decision not to do something, and the
-reasoning is worth more than the label. Write an ADR recording what was proposed
-and why it was rejected, then close with a link to it.
+reasoning is worth more than the label. Write a decision record explaining what
+was proposed and why it was rejected, then close with a link to it.
 
-Both cases follow the normal ADR workflow:
+Both cases follow the normal decision workflow:
 
-- `criv adr new "<title>"` to create the draft with its id and file name;
+- `criv decision new "<title>"` to create the draft with its id and file name;
   never guess them.
 - Required frontmatter is `id`, `kind: decision`, `title`, `status`, `date`.
-- Use `governs:` for the path globs the decision controls.
-- Accepted ADRs are immutable under ADR-0012. To change a past decision, write a
-  new ADR with `supersedes:` pointing at the old one — never edit it.
+- Use `governs:` for the path globs the decision controls (omit it when the
+  decision governs no source files).
+- Accepted decisions are immutable. To change a past decision, write a new
+  decision with `supersedes:` pointing at the old one — never edit it.
 - Run `criv check` before finishing.
 
-An issue closed as done or `wontfix` should link the ADR that settled it, so the
-reasoning survives the issue being closed.
+An issue closed as done or `wontfix` should link the decision record that
+settled it, so the reasoning survives the issue being closed.

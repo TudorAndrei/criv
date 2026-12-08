@@ -18,14 +18,15 @@ The CLI is the reference for commands and flags, as
 
 ## `[vault]`
 
-| Key    | Type   | Default | Meaning                                     |
-| ------ | ------ | ------- | ------------------------------------------- |
-| `docs` | string | `docs`  | The parent directory of the ADR folder.     |
-| `adr`  | string | `adr`   | The decision directory, relative to `docs`. |
+| Key         | Type   | Default     | Meaning                                      |
+| ----------- | ------ | ----------- | -------------------------------------------- |
+| `docs`      | string | `docs`      | The parent directory of the decision folder. |
+| `decisions` | string | `decisions` | The decision directory, relative to `docs`.  |
 
-criv selects documents only from `docs/adr` with the defaults above. General
-documents elsewhere are outside criv validation and state. To use a
-repository-root `decisions/` folder, set `docs = "."` and `adr = "decisions"`.
+criv selects documents only from `docs/decisions` with the defaults above.
+General documents elsewhere are outside criv validation and state. To use a
+repository-root `decisions/` folder, set `docs = "."` and
+`decisions = "decisions"`.
 
 Both paths stay inside the repository. An absolute path or a `..` component is
 refused.
@@ -33,7 +34,7 @@ refused.
 ```toml
 [vault]
 docs = "documentation"
-adr = "decisions"
+decisions = "decisions"
 ```
 
 ## `[source]`
@@ -113,9 +114,12 @@ carries the code and the repair as fields.
 
 ## Removed keys
 
-`[patterns.*]` is refused. Persistent named patterns belong in an ADR
-`policy.patterns` entry, addressed as `<ADR-ID>/local-id`, such as
-`ADR-20261117-cache-compiled-policies/local-id`. criv reports the
-replacement when it finds the old table.
+`vault.adr` is refused. Rename it to `vault.decisions`, or run `criv migrate`
+to upgrade an older ADR vault.
+
+`[patterns.*]` is refused. Persistent named patterns belong in a decision
+`policy.patterns` entry, addressed as `<DEC-ID>/local-id`, such as
+`DEC-20261117-cache-compiled-policies/local-id`. criv reports the replacement
+when it finds the old table.
 
 Other unknown keys are ignored, in every table.

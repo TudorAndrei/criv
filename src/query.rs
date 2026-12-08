@@ -112,7 +112,10 @@ impl QueryCommand {
                 (index.references(&vault, &options.symbol), options.output)
             }
             Self::Governs(options) => (
-                governs(&load_vault(files, SourceLoad::Refresh)?, &options.adr_id)?,
+                governs(
+                    &load_vault(files, SourceLoad::Refresh)?,
+                    &options.decision_id,
+                )?,
                 options.output,
             ),
             Self::Governing(options) => (
@@ -270,8 +273,8 @@ struct NoteOptions {
 
 #[derive(Debug, UsageArgs)]
 struct DecisionOptions {
-    /// ADR id.
-    adr_id: String,
+    /// Decision id.
+    decision_id: String,
     #[usage(flatten)]
     output: OutputOptions,
 }
@@ -279,12 +282,12 @@ struct DecisionOptions {
 #[derive(Debug, Clone, Copy, ValueEnum)]
 enum CoverageBy {
     Module,
-    Adr,
+    Decision,
 }
 
 #[derive(Debug, UsageArgs)]
 struct CoverageOptions {
-    /// Group coverage rows by module or ADR.
+    /// Group coverage rows by module or decision.
     #[usage(long, value_enum)]
     by: Option<CoverageBy>,
     #[usage(flatten)]
@@ -433,10 +436,10 @@ fn orphan_docs(vault: &Vault, index: &NoteCitationIndex) -> Vec<String> {
     rows
 }
 
-fn governs(vault: &Vault, adr_id: &str) -> Result<Vec<String>> {
+fn governs(vault: &Vault, decision_id: &str) -> Result<Vec<String>> {
     let note = vault
-        .resolve_note(adr_id)
-        .ok_or_else(|| CrivError::new(format!("decision `{adr_id}` does not resolve")))?;
+        .resolve_note(decision_id)
+        .ok_or_else(|| CrivError::new(format!("decision `{decision_id}` does not resolve")))?;
     let mut rows = vault.governed_files(note);
     rows.sort();
     rows.dedup();
@@ -469,7 +472,7 @@ fn coverage(vault: &Vault, by: Option<CoverageBy>) -> Vec<String> {
         .collect::<std::collections::BTreeSet<_>>();
     match by {
         Some(CoverageBy::Module) => return coverage_by_module(vault, &governed),
-        Some(CoverageBy::Adr) => return coverage_by_adr(vault),
+        Some(CoverageBy::Decision) => return coverage_by_decision(vault),
         None => {}
     }
     vec![
@@ -506,7 +509,7 @@ fn coverage_by_module(vault: &Vault, governed: &BTreeSet<String>) -> Vec<String>
         .collect()
 }
 
-fn coverage_by_adr(vault: &Vault) -> Vec<String> {
+fn coverage_by_decision(vault: &Vault) -> Vec<String> {
     let mut rows = Vec::new();
     for note in vault.notes() {
         if note.kind() != NoteKind::Decision {
@@ -517,7 +520,7 @@ fn coverage_by_adr(vault: &Vault) -> Vec<String> {
             .into_iter()
             .collect::<BTreeSet<_>>();
         rows.push(format!(
-            "adr={} governed_files={}",
+            "decision={} governed_files={}",
             note.display_id(),
             governed.len()
         ));
@@ -806,7 +809,7 @@ mod tests {
 
         assert!(stored_rows <= input_links);
         assert_eq!(
-            reverse_index.citing_notes(&vault, "ADR-0001"),
+            reverse_index.citing_notes(&vault, "DEC-20261117-test"),
             vec!["guide"]
         );
         assert!(reverse_index.citing_notes(&vault, "guide").is_empty());
@@ -845,7 +848,7 @@ mod tests {
     fn write_query_fixture(root: &Path) {
         fs::create_dir_all(root.join("src")).unwrap();
         fs::create_dir_all(root.join("other")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(
             root.join("criv.toml"),
             r#"
@@ -875,13 +878,13 @@ fn helper() {}
 
     fn write_reverse_query_fixture(root: &Path) {
         fs::create_dir_all(root.join("src")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(
             root.join("criv.toml"),
             r#"
 [vault]
 docs = "docs"
-adr = "adr"
+decisions = "decisions"
 
 [source]
 roots = ["src"]
@@ -895,7 +898,7 @@ exclude = []
         )
         .unwrap();
         fs::write(
-            root.join("docs/adr/guide.md"),
+            root.join("docs/decisions/guide.md"),
             r#"---
 id: guide
 kind: doc
@@ -907,13 +910,13 @@ targets:
 
 # Guide
 
-See [[ADR-0001]], [[src/lib.rs#fn:helper]], and [[guide]].
+See [[DEC-20261117-test]], [[src/lib.rs#fn:helper]], and [[guide]].
 "#,
         )
         .unwrap();
         fs::write(
-            root.join("docs/adr/0001-test.md"),
-            "---\nid: ADR-0001\nkind: decision\ntitle: Test\nstatus: accepted\n---\n",
+            root.join("docs/decisions/20261117-test.md"),
+            "---\nid: DEC-20261117-test\nkind: decision\ntitle: Test\nstatus: accepted\n---\n",
         )
         .unwrap();
     }

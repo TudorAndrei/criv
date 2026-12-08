@@ -34,7 +34,7 @@ fn init_writes_loadable_configuration_state_and_decision_index() {
     )
     .unwrap();
 
-    let readme = std::fs::read_to_string(root.join("docs/adr/README.md")).unwrap();
+    let readme = std::fs::read_to_string(root.join("docs/decisions/README.md")).unwrap();
     let frontmatter = readme
         .strip_prefix("---\n")
         .and_then(|value| value.split_once("---\n"))
@@ -102,7 +102,7 @@ fn init_refuses_to_scaffold_through_a_symlinked_docs_directory() {
 
     assert!(error.to_string().contains(SYMLINK_REFUSAL), "{error}");
     assert!(
-        !outside.path().join("adr").exists(),
+        !outside.path().join("decisions").exists(),
         "nothing may be created outside the repository"
     );
 }

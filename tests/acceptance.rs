@@ -96,7 +96,10 @@ fn staged_note_change(world: &mut VaultWorld, id: String, change: String) {
     let note = note_path(&id);
     let root = world.directory.path();
     match change.as_str() {
-        "renamed" => support::git(root, &["mv", &note, "docs/adr/0003-renamed-note.md"]),
+        "renamed" => support::git(
+            root,
+            &["mv", &note, "docs/decisions/20261117-renamed-note.md"],
+        ),
         "deleted" => support::git(root, &["rm", &note]),
         other => panic!("unknown staged change {other}"),
     }
@@ -108,8 +111,8 @@ fn committed_println_policy(world: &mut VaultWorld) {
     std::fs::create_dir_all(root.join("src")).expect("create source directory");
     std::fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").expect("write source");
     std::fs::write(
-        root.join("docs/adr/0999-no-println.md"),
-        "---\nid: ADR-0999\nkind: decision\ntitle: No println\nstatus: accepted\ndate: 2026-08-03\ngoverns:\n  - src/**/*.rs\npolicy:\n  patterns:\n    - id: no-println\n      language: rust\n      pattern: \"println!($$$ARGS)\"\n---\n\n# No println\n",
+        root.join("docs/decisions/20260803-no-println.md"),
+        "---\nid: DEC-20260803-no-println\nkind: decision\ntitle: No println\nstatus: accepted\ndate: 2026-08-03\ngoverns:\n  - src/**/*.rs\npolicy:\n  patterns:\n    - id: no-println\n      language: rust\n      pattern: \"println!($$$ARGS)\"\n---\n\n# No println\n\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
     )
     .expect("write decision");
     commit_all(root, "add source policy");
@@ -149,8 +152,8 @@ fn committed_println_source(world: &mut VaultWorld) {
 fn staged_println_policy(world: &mut VaultWorld) {
     let root = world.directory.path();
     std::fs::write(
-        root.join("docs/adr/20261117-no-println.md"),
-        "---\nid: ADR-20261117-no-println\nkind: decision\ntitle: No println\nstatus: accepted\ndate: 2026-11-17\ngoverns:\n  - src/**/*.rs\npolicy:\n  patterns:\n    - id: no-println\n      language: rust\n      pattern: \"println!($$$ARGS)\"\n---\n\n# No println\n",
+        root.join("docs/decisions/20261117-no-println.md"),
+        "---\nid: DEC-20261117-no-println\nkind: decision\ntitle: No println\nstatus: accepted\ndate: 2026-11-17\ngoverns:\n  - src/**/*.rs\npolicy:\n  patterns:\n    - id: no-println\n      language: rust\n      pattern: \"println!($$$ARGS)\"\n---\n\n# No println\n\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
     )
     .expect("write decision");
     support::git(root, &["add", "docs"]);
@@ -190,7 +193,7 @@ fn topic_branch_dated_decision(world: &mut VaultWorld, title: String) {
     let root = world.directory.path();
     support::git(root, &["checkout", "-q", "-b", "topic"]);
     let file = format!("20261117-{}", slug(&title));
-    write_decision(root, &file, &format!("ADR-{file}"), &title);
+    write_decision(root, &file, &format!("DEC-{file}"), &title);
     commit_all(root, "topic decision");
 }
 
@@ -211,13 +214,13 @@ fn legacy_decision(number: u32, title: &str) -> (String, String) {
     )
 }
 
-/// A complete accepted decision at `docs/adr/<file>.md` and the source it
+/// A complete accepted decision at `docs/decisions/<file>.md` and the source it
 /// governs.
 fn write_decision(root: &Path, file: &str, id: &str, title: &str) {
     std::fs::create_dir_all(root.join("src")).expect("create source directory");
     std::fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").expect("write source");
     std::fs::write(
-        root.join(format!("docs/adr/{file}.md")),
+        root.join(format!("docs/decisions/{file}.md")),
         format!(
             "---\nid: {id}\nkind: decision\ntitle: {title}\nstatus: accepted\ndate: 2026-11-06\ngoverns:\n  - src/lib.rs\n---\n\n# {title}\n\n## Context\n\n{title} needs a context.\n\n## Decision\n\nChoose {title}.\n\n## Consequences\n\n{title} follows.\n"
         ),
@@ -225,7 +228,7 @@ fn write_decision(root: &Path, file: &str, id: &str, title: &str) {
     .expect("write decision");
 }
 
-#[given("general documentation outside the ADR folder")]
+#[given("general documentation outside the decision folder")]
 fn external_documentation(world: &mut VaultWorld) {
     let root = world.directory.path();
     std::fs::write(
@@ -250,12 +253,12 @@ fn decision_with_external_link(world: &mut VaultWorld) {
     );
 }
 
-#[given("a decision that links to a missing ADR heading")]
+#[given("a decision that links to a missing decision heading")]
 fn decision_with_missing_heading(world: &mut VaultWorld) {
     write_note(
         world.directory.path(),
         "guide",
-        "See [[0002-guide#Missing heading]].",
+        "See [[20261117-guide#Missing heading]].",
     );
 }
 
@@ -277,36 +280,58 @@ fn configured_decision_directory(world: &mut VaultWorld, directory: String) {
     let config = toml::toml! {
         [vault]
         docs = "."
-        adr = directory
+        decisions = directory
     };
     std::fs::write(world.directory.path().join("criv.toml"), config.to_string())
         .expect("write configuration");
 }
 
+#[given("a committed legacy ADR vault")]
+fn committed_legacy_adr_vault(world: &mut VaultWorld) {
+    let root = world.directory.path();
+    support::git_repository(root, "main");
+    std::fs::create_dir_all(root.join("src")).expect("create source directory");
+    std::fs::create_dir_all(root.join("docs/adr")).expect("create legacy adr directory");
+    std::fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").expect("write source");
+    std::fs::write(
+        root.join("criv.toml"),
+        "[vault]\ndocs = \"docs\"\nadr = \"adr\"\n\n[source]\nroots = [\"src\"]\n",
+    )
+    .expect("write legacy config");
+    std::fs::write(
+        root.join("docs/adr/README.md"),
+        "---\nid: ADR-README\nkind: doc\ntitle: Architectural Decisions\n---\n\n# Architectural Decisions\n\n- [[0001-first-choice|ADR-0001]]\n- [[20261117-second-choice|ADR-20261117-second-choice]]\n",
+    )
+    .expect("write legacy index");
+    std::fs::write(
+        root.join("docs/adr/0001-first-choice.md"),
+        "---\nid: ADR-0001\nkind: decision\ntitle: First Choice\nstatus: accepted\ndate: 2026-07-01\ngoverns:\n  - src/lib.rs\n---\n\n# First Choice\n\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
+    )
+    .expect("write legacy first adr");
+    std::fs::write(
+        root.join("docs/adr/20261117-second-choice.md"),
+        "---\nid: ADR-20261117-second-choice\nkind: decision\ntitle: Second Choice\nstatus: accepted\ndate: 2026-11-17\nsupersedes:\n  - ADR-0001\ngoverns:\n  - src/lib.rs\n---\n\n# Second Choice\n\n## Context\n\nReplaces [[0001-first-choice|ADR-0001]].\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
+    )
+    .expect("write legacy second adr");
+    commit_all(root, "legacy adr vault");
+}
+
+#[when("I stage all changes")]
+fn stage_all_changes(world: &mut VaultWorld) {
+    support::git(world.directory.path(), &["add", "-A"]);
+}
+
 fn note_path(id: &str) -> String {
-    let number = match id {
-        "unchanged-broken" => 1,
-        "guide" => 2,
-        "change-me" => 3,
-        "topic-note" => 4,
-        other => panic!("unknown scenario decision {other}"),
-    };
-    format!("docs/adr/{number:04}-{id}.md")
+    format!("docs/decisions/20261117-{id}.md")
 }
 
 fn write_note(root: &Path, id: &str, body: &str) {
     std::fs::create_dir_all(root.join("src")).expect("create source directory");
     std::fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").expect("write governed source");
     let path = note_path(id);
-    let number = path
-        .split('/')
-        .next_back()
-        .expect("decision filename")
-        .get(..4)
-        .expect("decision number");
     std::fs::write(
         root.join(&path),
-        format!("---\nid: ADR-{number}\nkind: decision\ntitle: {id}\nstatus: draft\n---\n\n# {id}\n\n## Context\n\nA decision is needed.\n\n## Decision\n\n{body}\n\n## Consequences\n\nThe decision is recorded.\n"),
+        format!("---\nid: DEC-20261117-{id}\nkind: decision\ntitle: {id}\nstatus: draft\ndate: 2026-11-17\n---\n\n# {id}\n\n## Context\n\nA decision is needed.\n\n## Decision\n\n{body}\n\n## Consequences\n\nThe decision is recorded.\n"),
     )
     .expect("write decision");
 }
@@ -324,12 +349,12 @@ fn committed_vault_with_decision(world: &mut VaultWorld, docs: String) {
         format!("[vault]\ndocs = \"{docs}\"\n"),
     )
     .expect("write configuration");
-    let decision = Path::new(&docs).join("adr/0001-choose-storage.md");
+    let decision = Path::new(&docs).join("decisions/20261117-choose-storage.md");
     std::fs::create_dir_all(root.join(&decision).parent().expect("decision directory"))
         .expect("create decision directory");
     std::fs::write(
         root.join(&decision),
-        "---\nid: ADR-0001\nkind: decision\ntitle: Choose Storage\nstatus: accepted\n---\n\n# Choose Storage\n",
+        "---\nid: DEC-20261117-choose-storage\nkind: decision\ntitle: Choose Storage\nstatus: accepted\ndate: 2026-11-17\n---\n\n# Choose Storage\n\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
     )
     .expect("write decision");
     support::git_repository(root, "main");
@@ -373,9 +398,9 @@ fn enforce_ci_against_main(world: &mut VaultWorld, variable: String) {
 fn create_decision(world: &mut VaultWorld, title: String, date: String) {
     world.output = Some(
         support::criv(world.directory.path())
-            .args(["adr", "new", &title, "--date", &date])
+            .args(["decision", "new", &title, "--date", &date])
             .output()
-            .expect("run criv adr new"),
+            .expect("run criv decision new"),
     );
 }
 
@@ -460,13 +485,13 @@ fn file_is(world: &mut VaultWorld, path: String, step: &cucumber::gherkin::Step)
     assert_eq!(actual, expected);
 }
 
-/// `expected` is a comma-separated list of the ADR file names other than the
-/// index.
-#[then(expr = "the ADR files are {string}")]
-fn adr_files_are(world: &mut VaultWorld, expected: String) {
-    let mut files = std::fs::read_dir(world.directory.path().join("docs/adr"))
-        .expect("read the ADR directory")
-        .map(|entry| entry.expect("read an ADR entry").file_name())
+/// `expected` is a comma-separated list of the decision file names other than
+/// the index.
+#[then(expr = "the decision files are {string}")]
+fn decision_files_are(world: &mut VaultWorld, expected: String) {
+    let mut files = std::fs::read_dir(world.directory.path().join("docs/decisions"))
+        .expect("read the decision directory")
+        .map(|entry| entry.expect("read a decision entry").file_name())
         .filter_map(|name| name.into_string().ok())
         .filter(|name| name != "README.md")
         .collect::<Vec<_>>();

@@ -29,7 +29,7 @@ local full_docs = new Step {
 local markdown_format = new Step {
   glob = List("**/*.md")
   // Accepted ADRs are immutable, including their presentation.
-  exclude = List("docs/adr/[0-9]*.md", ".agents/**", ".claude/**")
+  exclude = List("docs/decisions/[0-9]*.md", ".agents/**", ".claude/**")
   check = "npm exec --offline -- oxfmt --check {{files}}"
   fix = "npm exec --offline -- oxfmt --write {{files}}"
 }

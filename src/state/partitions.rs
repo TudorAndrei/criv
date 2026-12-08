@@ -423,7 +423,6 @@ fn note_fingerprint(note: &Note) -> String {
     }
     hasher
         .strs(note.governs())
-        .strs(&note.effective_governs())
         .strs(note.supersedes())
         .strs(note.superseded_by())
         .option_str(note.frontmatter_error())

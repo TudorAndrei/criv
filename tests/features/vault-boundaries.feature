@@ -10,9 +10,10 @@ Feature: Commands require an initialized vault
     And stderr contains "fix: criv init"
 
     Examples:
-      | command            |
-      | check              |
-      | query orphan-docs  |
-      | adr new Topic      |
-      | watch --once       |
-      | enforce --stage ci |
+      | command                 |
+      | check                   |
+      | query orphan-docs       |
+      | decision new Topic      |
+      | migrate                 |
+      | watch --once            |
+      | enforce --stage ci      |

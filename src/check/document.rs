@@ -1,7 +1,7 @@
 //! Criv's document structure, independent of Markdown presentation tools.
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
-use crate::identity::{ADR_SECTIONS, slug};
+use crate::identity::{DECISION_SECTIONS, slug};
 use crate::vault::{DecisionStatus, Note, NoteKind};
 
 pub(super) fn validate(note: &Note, historical: bool, diagnostics: &mut Vec<Diagnostic>) {
@@ -59,15 +59,17 @@ pub(super) fn validate(note: &Note, historical: bool, diagnostics: &mut Vec<Diag
         let sections = note
             .headings()
             .iter()
-            .filter(|heading| heading.level == 2 && ADR_SECTIONS.contains(&heading.text.as_str()))
+            .filter(|heading| {
+                heading.level == 2 && DECISION_SECTIONS.contains(&heading.text.as_str())
+            })
             .map(|heading| heading.text.as_str())
             .collect::<Vec<_>>();
-        if sections != ADR_SECTIONS {
+        if sections != DECISION_SECTIONS {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::DocumentFormat,
                 note.rel_path(),
                 None,
-                "active ADR requires exactly one H2 Context, Decision, and Consequences section, in that order",
+                "active decision requires exactly one H2 Context, Decision, and Consequences section, in that order",
             ));
         }
     }

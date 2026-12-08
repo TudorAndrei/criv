@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -48,7 +47,7 @@ impl NoteKind {
     }
 }
 
-/// The frontmatter `status` of a note; text outside the four ADR statuses
+/// The frontmatter `status` of a note; text outside the four decision statuses
 /// is `Unknown`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DecisionStatus {
@@ -87,7 +86,7 @@ pub struct PatternRef {
     pub(crate) line: usize,
 }
 
-/// One inline policy pattern as an ADR declares it.
+/// One inline policy pattern as a decision declares it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PolicyPattern {
     pub(crate) id: Option<String>,
@@ -112,7 +111,7 @@ impl PolicyPattern {
 pub struct PolicyDeclaration<'a> {
     pub(crate) note: &'a Note,
     pub(crate) policy: &'a PolicyPattern,
-    /// The full `<ADR id>/local-id`; none without a note id or local id.
+    /// The full `<decision id>/local-id`; none without a note id or local id.
     pub(crate) id: Option<&'a str>,
     /// The first declaration of `id` in the vault, which `id` resolves to.
     pub(crate) first: bool,
@@ -229,18 +228,10 @@ impl Note {
         &self.policy_patterns
     }
 
-    /// The `governs` globs as written.
+    /// The `governs` globs as written. An omitted `governs:` governs no source
+    /// files.
     pub(crate) fn governs(&self) -> &[String] {
         &self.governs
-    }
-
-    /// The `governs` globs, where a decision without any governs `**`.
-    pub(crate) fn effective_governs(&self) -> Cow<'_, [String]> {
-        if self.kind == NoteKind::Decision && self.governs.is_empty() {
-            Cow::Owned(vec!["**".into()])
-        } else {
-            Cow::Borrowed(&self.governs)
-        }
     }
 
     pub(crate) fn supersedes(&self) -> &[String] {
@@ -332,7 +323,7 @@ impl Vault {
         let config = options
             .config
             .map_or_else(|| Config::load_from(files), Ok)?;
-        let discovered = discover_vault(root, &config.adr_root())?;
+        let discovered = discover_vault(root, &config.decisions_root())?;
         let notes = discovered
             .markdown
             .iter()
@@ -409,10 +400,10 @@ impl Vault {
             .filter_map(|(id, index)| self.notes.get(*index).map(|note| (id.as_str(), note)))
     }
 
-    /// The Source files that the effective `governs` globs of `note` select,
-    /// in glob order; an invalid glob selects none.
+    /// The Source files that the `governs` globs of `note` select, in glob
+    /// order; an invalid glob or empty `governs:` selects none.
     pub(crate) fn governed_files(&self, note: &Note) -> Vec<String> {
-        self.source_files_per_glob(&note.effective_governs())
+        self.source_files_per_glob(note.governs())
             .into_iter()
             .flatten()
             .flatten()
@@ -447,14 +438,15 @@ impl Vault {
         } else {
             PathBuf::from(format!("{path}.md"))
         };
-        let adr_root = self.config.adr_root();
+        let decisions_root = self.config.decisions_root();
         [Path::new(self.config.docs_dir()).join(&markdown), markdown]
             .iter()
             .filter_map(|candidate| join_normal_components(candidate))
             .any(|candidate| {
                 let candidate = Path::new(&candidate);
-                let in_adr_root = adr_root == "." || candidate.starts_with(&adr_root);
-                !in_adr_root
+                let in_decisions_root =
+                    decisions_root == "." || candidate.starts_with(&decisions_root);
+                !in_decisions_root
                     && self.files.entry_kind(candidate) == crate::repository::EntryKind::File
             })
     }
@@ -670,13 +662,13 @@ impl Vault {
         })
     }
 
-    /// The first declaration of an inline ADR policy pattern, by its full
-    /// `<ADR id>/local-id`, in any decision status.
+    /// The first declaration of an inline decision policy pattern, by its full
+    /// `<decision id>/local-id`, in any decision status.
     pub(crate) fn resolve_policy_pattern(&self, full_id: &str) -> Option<(&Note, &PolicyPattern)> {
-        let (adr_id, local_id) = split_pattern_id(full_id)?;
+        let (decision_id, local_id) = split_pattern_id(full_id)?;
         let declaration = self
             .policy_ids
-            .get(&pattern_id(adr_id, local_id))
+            .get(&pattern_id(decision_id, local_id))
             .and_then(|index| self.policy_declarations.get(*index))?;
         let note = self.notes.get(declaration.note)?;
         Some((note, note.policy_patterns.get(declaration.policy)?))
@@ -996,18 +988,18 @@ mod tests {
     #[test]
     fn documentation_assets_are_verified_bounded_and_separate_from_source() {
         let root = tempfile::TempDir::new().unwrap();
-        std::fs::create_dir_all(root.path().join("docs/adr/assets")).unwrap();
+        std::fs::create_dir_all(root.path().join("docs/decisions/assets")).unwrap();
         let png = b"\x89PNG\r\n\x1a\npreview";
-        std::fs::write(root.path().join("docs/adr/assets/b.png"), png).unwrap();
-        std::fs::write(root.path().join("docs/adr/assets/a.png"), png).unwrap();
-        std::fs::write(root.path().join("docs/adr/assets/wrong.jpg"), png).unwrap();
+        std::fs::write(root.path().join("docs/decisions/assets/b.png"), png).unwrap();
+        std::fs::write(root.path().join("docs/decisions/assets/a.png"), png).unwrap();
+        std::fs::write(root.path().join("docs/decisions/assets/wrong.jpg"), png).unwrap();
         std::fs::write(
-            root.path().join("docs/adr/assets/0-oversized.png"),
+            root.path().join("docs/decisions/assets/0-oversized.png"),
             sized_png(asset::MAX_BYTES + 1),
         )
         .unwrap();
         std::fs::write(
-            root.path().join("docs/adr/assets/active.svg"),
+            root.path().join("docs/decisions/assets/active.svg"),
             b"<svg></svg>",
         )
         .unwrap();
@@ -1020,7 +1012,7 @@ mod tests {
                 .iter()
                 .map(|asset| asset.path.as_str())
                 .collect::<Vec<_>>(),
-            ["docs/adr/assets/a.png", "docs/adr/assets/b.png"]
+            ["docs/decisions/assets/a.png", "docs/decisions/assets/b.png"]
         );
         assert_eq!(assets[0].mime, "image/png");
         assert_eq!(assets[0].bytes, u64::try_from(png.len()).unwrap());
@@ -1031,7 +1023,7 @@ mod tests {
     #[test]
     fn documentation_asset_total_bound_counts_verified_assets_and_stops_at_the_first_overflow() {
         let root = tempfile::TempDir::new().unwrap();
-        let assets = root.path().join("docs/adr/assets");
+        let assets = root.path().join("docs/decisions/assets");
         std::fs::create_dir_all(&assets).unwrap();
         let largest = sized_png(asset::MAX_BYTES);
         let fitting = asset::MAX_TOTAL_BYTES / asset::MAX_BYTES;
@@ -1053,7 +1045,7 @@ mod tests {
                 .map(|asset| asset.path.as_str())
                 .collect::<Vec<_>>(),
             (0..fitting)
-                .map(|index| format!("docs/adr/assets/{index:02}.png"))
+                .map(|index| format!("docs/decisions/assets/{index:02}.png"))
                 .collect::<Vec<_>>()
         );
     }
@@ -1068,22 +1060,25 @@ mod tests {
     #[test]
     fn documentation_assets_support_the_passive_format_set() {
         let root = tempfile::TempDir::new().unwrap();
-        std::fs::create_dir_all(root.path().join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.path().join("docs/decisions")).unwrap();
         for (path, contents) in [
-            ("docs/adr/a.png", b"\x89PNG\r\n\x1a\npreview".as_slice()),
             (
-                "docs/adr/b.jpg",
+                "docs/decisions/a.png",
+                b"\x89PNG\r\n\x1a\npreview".as_slice(),
+            ),
+            (
+                "docs/decisions/b.jpg",
                 b"\xff\xd8\xff\xe0\x00\x10JFIF\x00preview".as_slice(),
             ),
             (
-                "docs/adr/c.gif",
+                "docs/decisions/c.gif",
                 b"GIF89a\x01\x00\x01\x00preview".as_slice(),
             ),
             (
-                "docs/adr/d.webp",
+                "docs/decisions/d.webp",
                 b"RIFF\x10\x00\x00\x00WEBPVP8 preview".as_slice(),
             ),
-            ("docs/adr/e.pdf", b"%PDF-1.7\npreview".as_slice()),
+            ("docs/decisions/e.pdf", b"%PDF-1.7\npreview".as_slice()),
         ] {
             std::fs::write(root.path().join(path), contents).unwrap();
         }
@@ -1096,11 +1091,11 @@ mod tests {
                 .map(|asset| (asset.path.as_str(), asset.mime.as_str()))
                 .collect::<Vec<_>>(),
             [
-                ("docs/adr/a.png", "image/png"),
-                ("docs/adr/b.jpg", "image/jpeg"),
-                ("docs/adr/c.gif", "image/gif"),
-                ("docs/adr/d.webp", "image/webp"),
-                ("docs/adr/e.pdf", "application/pdf"),
+                ("docs/decisions/a.png", "image/png"),
+                ("docs/decisions/b.jpg", "image/jpeg"),
+                ("docs/decisions/c.gif", "image/gif"),
+                ("docs/decisions/d.webp", "image/webp"),
+                ("docs/decisions/e.pdf", "application/pdf"),
             ]
         );
     }
@@ -1108,8 +1103,8 @@ mod tests {
     #[test]
     fn documentation_asset_hash_changes_for_same_size_content() {
         let root = tempfile::TempDir::new().unwrap();
-        std::fs::create_dir_all(root.path().join("docs/adr")).unwrap();
-        let path = root.path().join("docs/adr/preview.png");
+        std::fs::create_dir_all(root.path().join("docs/decisions")).unwrap();
+        let path = root.path().join("docs/decisions/preview.png");
         std::fs::write(&path, b"\x89PNG\r\n\x1a\na").unwrap();
         let before = docs_only(root.path());
         let before_hash = before.documentation_assets()[0].hash.clone();
@@ -1196,7 +1191,7 @@ policy:
     #[test]
     fn registers_only_accepted_decision_policy_patterns_but_resolves_all_decisions() {
         let accepted = r#"---
-id: ADR-0001
+id: DEC-20261117-accepted
 kind: decision
 title: Accepted
 status: accepted
@@ -1208,7 +1203,7 @@ policy:
 # Accepted
 "#;
         let draft = r#"---
-id: ADR-0002
+id: DEC-20261117-draft
 kind: decision
 title: Draft
 status: draft
@@ -1220,7 +1215,7 @@ policy:
 # Draft
 "#;
         let missing_status = r#"---
-id: ADR-0003
+id: DEC-20261117-missing-status
 kind: decision
 title: Missing status
 policy:
@@ -1246,13 +1241,17 @@ policy:
 
         assert_eq!(
             registered_ids(&vault),
-            BTreeSet::from(["ADR-0001/accepted".to_string()])
+            BTreeSet::from(["DEC-20261117-accepted/accepted".to_string()])
         );
-        assert!(vault.resolve_policy_pattern("ADR-0002/draft").is_some());
+        assert!(
+            vault
+                .resolve_policy_pattern("DEC-20261117-draft/draft")
+                .is_some()
+        );
         assert_eq!(
-            vault.resolve_link(LinkTarget::parse("match:ADR-0002/draft")),
+            vault.resolve_link(LinkTarget::parse("match:DEC-20261117-draft/draft")),
             ResolvedLink::Pattern {
-                id: "ADR-0002/draft".into()
+                id: "DEC-20261117-draft/draft".into()
             }
         );
     }
@@ -1260,7 +1259,7 @@ policy:
     #[test]
     fn accepted_successors_make_predecessors_historical_transitively() {
         let old = r#"---
-id: ADR-0001
+id: DEC-20261117-old
 kind: decision
 title: Old
 status: accepted
@@ -1272,23 +1271,23 @@ policy:
 # Old
 "#;
         let middle = r#"---
-id: ADR-0002
+id: DEC-20261117-middle
 kind: decision
 title: Middle
 status: draft
 supersedes:
-  - ADR-0001
+  - DEC-20261117-old
 ---
 
 # Middle
 "#;
         let newest = r#"---
-id: ADR-0003
+id: DEC-20261117-newest
 kind: decision
 title: Newest
 status: accepted
 supersedes:
-  - ADR-0002
+  - DEC-20261117-middle
 ---
 
 # Newest
@@ -1297,15 +1296,19 @@ supersedes:
 
         assert!(vault.is_historical_decision(&vault.notes()[0]));
         assert!(registered_ids(&vault).is_empty());
-        assert!(vault.resolve_policy_pattern("ADR-0001/old").is_some());
+        assert!(
+            vault
+                .resolve_policy_pattern("DEC-20261117-old/old")
+                .is_some()
+        );
 
         let draft_successor = r#"---
-id: ADR-0002
+id: DEC-20261117-draft-successor
 kind: decision
 title: Draft successor
 status: draft
 supersedes:
-  - ADR-0001
+  - DEC-20261117-old
 ---
 
 # Draft successor
@@ -1314,7 +1317,7 @@ supersedes:
         assert!(vault.is_effective_decision(&vault.notes()[0]));
         assert_eq!(
             registered_ids(&vault),
-            BTreeSet::from(["ADR-0001/old".to_string()])
+            BTreeSet::from(["DEC-20261117-old/old".to_string()])
         );
     }
 
@@ -1339,7 +1342,7 @@ supersedes:
         let root = tempfile::TempDir::new().unwrap();
         let root = root.path();
         std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::create_dir_all(root.join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         std::fs::write(
             root.join("criv.toml"),
             r#"
@@ -1355,7 +1358,7 @@ roots = ["src"]
         std::fs::write(root.join("src/one/shared.rs"), "fn one() {}\n").unwrap();
         std::fs::write(root.join("src/two/shared.rs"), "fn two() {}\n").unwrap();
         std::fs::write(
-            root.join("docs/adr/lib.rs.md"),
+            root.join("docs/decisions/lib.rs.md"),
             r#"---
 id: collision-note
 kind: doc
@@ -1369,12 +1372,14 @@ title: Collision note
         )
         .unwrap();
         std::fs::write(
-            root.join("docs/adr/0001-local-cli-vault-architecture.md"),
+            root.join("docs/decisions/20260510-local-cli-vault-architecture.md"),
             r#"---
-id: ADR-0001
+id: DEC-20260510-local-cli-vault-architecture
 kind: decision
 title: Local CLI vault architecture
 status: accepted
+governs:
+  - src/**
 policy:
   patterns:
     - id: no-block-on
@@ -1384,7 +1389,7 @@ policy:
 
 # Local CLI vault architecture
 
-See [[lib.rs]], [[match:ADR-0001/no-block-on]], [[helper.rs#help]],
+See [[lib.rs]], [[match:DEC-20260510-local-cli-vault-architecture/no-block-on]], [[helper.rs#help]],
 [[helper.rs#help]], and [[source:lib.rs#run]].
 "#,
         )
@@ -1403,7 +1408,9 @@ See [[lib.rs]], [[match:ADR-0001/no-block-on]], [[helper.rs#help]],
             ResolvedLink::Note { .. }
         ));
         assert!(matches!(
-            vault.resolve_link(LinkTarget::parse("ADR-0001#match:ADR-0001/no-block-on")),
+            vault.resolve_link(LinkTarget::parse(
+                "DEC-20260510-local-cli-vault-architecture#match:DEC-20260510-local-cli-vault-architecture/no-block-on"
+            )),
             ResolvedLink::Pattern { .. }
         ));
         assert_eq!(work::count(Work::LinkSourceResolution), 0);
@@ -1520,13 +1527,13 @@ See [[lib.rs]], [[match:ADR-0001/no-block-on]], [[helper.rs#help]],
         .unwrap()
     }
 
-    /// A documents-only vault with one `docs/adr/note-N.md` per entry.
+    /// A documents-only vault with one `docs/decisions/note-N.md` per entry.
     fn notes_vault(notes: &[&str]) -> (tempfile::TempDir, Vault) {
         let root = tempfile::TempDir::new().unwrap();
-        std::fs::create_dir_all(root.path().join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.path().join("docs/decisions")).unwrap();
         for (index, contents) in notes.iter().enumerate() {
             std::fs::write(
-                root.path().join(format!("docs/adr/note-{index}.md")),
+                root.path().join(format!("docs/decisions/note-{index}.md")),
                 contents,
             )
             .unwrap();

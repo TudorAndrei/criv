@@ -4,7 +4,7 @@ version = "1.0.1"
 edition = "2024"
 rust-version = "1.97.1"
 license = "MIT"
-description = "ADR system of record, documentation validator, and policy enforcement tool"
+description = "Decision record system of record, validator, and policy enforcement tool"
 repository = "https://github.com/TudorAndrei/criv"
 homepage = "https://github.com/TudorAndrei/criv"
 

@@ -1,7 +1,7 @@
 {
   "schema": "criv.state.v1",
   "graph": {
-    "root": "64cf604239faa8ff555cf63d0e2167e39375a34d31995fc2f9f6ce8aa4a511b9",
+    "root": "b05a98fc2ff949cb40cec5fa74fafc4ea40daa6465356c48f3b7e15b8c9bac02",
     "nodes": [
       {
         "id": "code:src/lib.rs",
@@ -18,32 +18,32 @@
         "path": "src/lib.rs#L1-L1"
       },
       {
-        "id": "note:ADR-0001",
-        "hash": "abb8443562006d699f6d73f6262e74f2ea57a8cfb4d4934fa7616268ebc7013b",
-        "kind": "decision",
-        "label": "Entrypoint",
-        "path": "docs/adr/0001-entrypoint.md"
-      },
-      {
-        "id": "note:ADR-0001#entrypoint",
-        "hash": "341961183cee8bf334a9fca497599c301168eb0d376a6f15a2ffa3458c097934",
-        "kind": "doc-heading",
-        "label": "Entrypoint",
-        "path": "docs/adr/0001-entrypoint.md#L15:H1"
-      },
-      {
-        "id": "note:ADR-0002",
-        "hash": "afe7b0f0c67ee2b573221efdfa9ab7af4fd8363f4a1c158b3d584726372787ce",
+        "id": "note:DEC-20261117-draft-entrypoint",
+        "hash": "9076feee28524354d173728772d422926c6dd2c27a1e715a5efe76824b7cba74",
         "kind": "decision",
         "label": "Draft Entrypoint",
-        "path": "docs/adr/0002-draft-entrypoint.md"
+        "path": "docs/decisions/20261117-draft-entrypoint.md"
       },
       {
-        "id": "note:ADR-0002#draft-entrypoint",
-        "hash": "d56e509cce76a0ffa9a8b3d081c9b0dbe653b1e6de188375c6f2469988a61ed2",
+        "id": "note:DEC-20261117-draft-entrypoint#draft-entrypoint",
+        "hash": "b8063cb3e8e35f1aa34d6e8122d88383366a5c6902b225afda74e947ffec5137",
         "kind": "doc-heading",
         "label": "Draft Entrypoint",
-        "path": "docs/adr/0002-draft-entrypoint.md#L15:H1"
+        "path": "docs/decisions/20261117-draft-entrypoint.md#L15:H1"
+      },
+      {
+        "id": "note:DEC-20261117-entrypoint",
+        "hash": "78a368688b479ea4ca95b33c8ed3b456a03e5f09e375fd1d805482ccdd636517",
+        "kind": "decision",
+        "label": "Entrypoint",
+        "path": "docs/decisions/20261117-entrypoint.md"
+      },
+      {
+        "id": "note:DEC-20261117-entrypoint#entrypoint",
+        "hash": "b7a7cafc13f30810aabd4d35080571e2e09ea0ef172e643bb3c1dabeac0ffb06",
+        "kind": "doc-heading",
+        "label": "Entrypoint",
+        "path": "docs/decisions/20261117-entrypoint.md#L15:H1"
       }
     ],
     "edges": [
@@ -54,36 +54,36 @@
         "hash": "e10ad90ef6f0a858b9d6ee13847041bc7c1875792d607432e14a56f79081fb2a"
       },
       {
-        "from": "note:ADR-0001",
-        "to": "note:ADR-0001#entrypoint",
+        "from": "note:DEC-20261117-draft-entrypoint",
+        "to": "note:DEC-20261117-draft-entrypoint#draft-entrypoint",
         "kind": "contains",
-        "hash": "b64672162880f39ebee43b5efdd19748eb0c53c66070194dc958e4a364e59212"
+        "hash": "ac00c72d6f3f6bc9f4e11c9adac045ef1e913dce5dc81ee1a29d2bbc511338bd"
       },
       {
-        "from": "note:ADR-0001",
+        "from": "note:DEC-20261117-draft-entrypoint",
         "to": "code:src/lib.rs",
         "kind": "governs",
-        "hash": "09691ad7fb54ea426bb0a4aaf18a57a9a3f531f2c024436d074aee47b38f9246"
+        "hash": "ec20525959b36b338d69a2ce085ac7b004530c79e26bf1e3eea9485fa7dbcd85"
       },
       {
-        "from": "note:ADR-0002",
-        "to": "note:ADR-0002#draft-entrypoint",
+        "from": "note:DEC-20261117-entrypoint",
+        "to": "note:DEC-20261117-entrypoint#entrypoint",
         "kind": "contains",
-        "hash": "9239a4a9fb429fe85d5aa4c1963be4eb51ce767d798419754bc4ab322c083e01"
+        "hash": "876436ad3e3b5361dfbc8f6bd17cabdfa8700e69386c4c1963a9afaa65c3cd55"
       },
       {
-        "from": "note:ADR-0002",
+        "from": "note:DEC-20261117-entrypoint",
         "to": "code:src/lib.rs",
         "kind": "governs",
-        "hash": "cdc4f7d409fac18858a680fc8fbec9a26c2171a52448ee51eaf62b9b3bca3d92"
+        "hash": "0ba5ea1314542032d1ee33a060b6d58919e00a9a9d7c5cd1055e0068bb2edced"
       }
     ]
   },
   "registered-patterns": [
-    "ADR-0001/entrypoint"
+    "DEC-20261117-entrypoint/entrypoint"
   ],
   "patterns": {
-    "ADR-0001/entrypoint": [
+    "DEC-20261117-entrypoint/entrypoint": [
       {
         "file": "src/lib.rs",
         "range": "L1:C1-L1:C12",

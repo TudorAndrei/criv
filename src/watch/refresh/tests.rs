@@ -266,7 +266,7 @@ fn unresolved_effective_governance_keeps_last_good_state_and_recovers() {
     let temp = TempDir::new().unwrap();
     let root = temp.path();
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     fs::write(
         root.join("criv.toml"),
         r#"[source]
@@ -277,9 +277,9 @@ roots = ["src"]
     fs::write(root.join("src/retired.rs"), "fn retired() {}\n").unwrap();
     fs::write(root.join("src/current.rs"), "fn current() {}\n").unwrap();
     fs::write(
-        root.join("docs/adr/0001-retired.md"),
+        root.join("docs/decisions/20261117-retired-implementation.md"),
         r#"---
-id: ADR-0001
+id: DEC-20261117-retired-implementation
 kind: decision
 title: Retired implementation
 status: accepted
@@ -337,14 +337,14 @@ policy:
     assert_eq!(snapshots_after, snapshots_before);
 
     fs::write(
-        root.join("docs/adr/0002-successor.md"),
+        root.join("docs/decisions/20261118-remove-retired-implementation.md"),
         r#"---
-id: ADR-0002
+id: DEC-20261118-remove-retired-implementation
 kind: decision
 title: Remove retired implementation
 status: accepted
 supersedes:
-  - ADR-0001
+  - DEC-20261117-retired-implementation
 governs:
   - src/current.rs
 ---
@@ -365,7 +365,9 @@ governs:
             .as_array()
             .unwrap()
             .iter()
-            .all(|pattern| pattern.as_str() != Some("ADR-0001/functions"))
+            .all(
+                |pattern| pattern.as_str() != Some("DEC-20261117-retired-implementation/functions")
+            )
     );
 }
 
@@ -375,16 +377,16 @@ fn changing_a_file_governed_through_a_selector_rescans_its_policy() {
     let temp = TempDir::new().unwrap();
     let root = temp.path();
     write_source_fixture(root);
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     fs::write(
         root.join("src/lib.rs"),
         "fn run() {\n    println!(\"before\");\n}\n",
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0001-selector.md"),
+        root.join("docs/decisions/20261117-selector-governance.md"),
         r#"---
-id: ADR-0001
+id: DEC-20261117-selector-governance
 kind: decision
 title: Selector governance
 status: accepted
@@ -403,14 +405,20 @@ policy:
     .unwrap();
     let mut session = open_session(root);
     session.refresh(RefreshCause::Initial, || Ok(())).unwrap();
-    assert_eq!(policy_match_count(root, "ADR-0001/no-println"), 1);
+    assert_eq!(
+        policy_match_count(root, "DEC-20261117-selector-governance/no-println"),
+        1
+    );
 
     fs::write(root.join("src/lib.rs"), "fn run() {}\n").unwrap();
     session
         .refresh(RefreshCause::SourceChanged, || Ok(()))
         .unwrap();
 
-    assert_eq!(policy_match_count(root, "ADR-0001/no-println"), 0);
+    assert_eq!(
+        policy_match_count(root, "DEC-20261117-selector-governance/no-println"),
+        0
+    );
 }
 
 fn policy_match_count(root: &Path, pattern_id: &str) -> usize {

@@ -10,14 +10,15 @@ use crate::markdown::line_index;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum DiagnosticCode {
-    AdrDirNonDecision,
-    AdrFilename,
-    AdrImmutabilityViolation,
     AmbiguousPolicyPatternBody,
     AmbiguousSourceLink,
     BrokenLink,
     CheckFailed,
+    DecisionDirNonDecision,
+    DecisionFilename,
+    DecisionImmutabilityViolation,
     DecisionLocation,
+    DocumentFormat,
     DuplicateId,
     DuplicatePatternId,
     DuplicatePolicyPattern,
@@ -26,15 +27,14 @@ pub enum DiagnosticCode {
     EnforcementFailed,
     ImportPolicyViolation,
     InconsistentSupersession,
-    InvalidAdrId,
+    InvalidDecisionId,
     InvalidFrontmatter,
     InvalidGlob,
     InvalidKind,
     InvalidPolicyPattern,
-    LegacyAdrId,
     LegacySourceTarget,
-    DocumentFormat,
     MissingId,
+    MissingPolicyGoverns,
     MissingPolicyPatternBody,
     MissingPolicyPatternDefinition,
     MissingPolicyPatternId,
@@ -55,14 +55,15 @@ pub enum DiagnosticCode {
 impl DiagnosticCode {
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AdrDirNonDecision => "adr-dir-non-decision",
-            Self::AdrFilename => "adr-filename",
-            Self::AdrImmutabilityViolation => "adr-immutability-violation",
             Self::AmbiguousPolicyPatternBody => "ambiguous-policy-pattern-body",
             Self::AmbiguousSourceLink => "ambiguous-source-link",
             Self::BrokenLink => "broken-link",
             Self::CheckFailed => "check-failed",
+            Self::DecisionDirNonDecision => "decision-dir-non-decision",
+            Self::DecisionFilename => "decision-filename",
+            Self::DecisionImmutabilityViolation => "decision-immutability-violation",
             Self::DecisionLocation => "decision-location",
+            Self::DocumentFormat => "document-format",
             Self::DuplicateId => "duplicate-id",
             Self::DuplicatePatternId => "duplicate-pattern-id",
             Self::DuplicatePolicyPattern => "duplicate-policy-pattern",
@@ -71,15 +72,14 @@ impl DiagnosticCode {
             Self::EnforcementFailed => "enforcement-failed",
             Self::ImportPolicyViolation => "import-policy-violation",
             Self::InconsistentSupersession => "inconsistent-supersession",
-            Self::InvalidAdrId => "invalid-adr-id",
+            Self::InvalidDecisionId => "invalid-decision-id",
             Self::InvalidFrontmatter => "invalid-frontmatter",
             Self::InvalidGlob => "invalid-glob",
             Self::InvalidKind => "invalid-kind",
             Self::InvalidPolicyPattern => "invalid-policy-pattern",
-            Self::LegacyAdrId => "legacy-adr-id",
             Self::LegacySourceTarget => "legacy-source-target",
-            Self::DocumentFormat => "document-format",
             Self::MissingId => "missing-id",
+            Self::MissingPolicyGoverns => "missing-policy-governs",
             Self::MissingPolicyPatternBody => "missing-policy-pattern-body",
             Self::MissingPolicyPatternDefinition => "missing-policy-pattern-definition",
             Self::MissingPolicyPatternId => "missing-policy-pattern-id",
@@ -100,15 +100,6 @@ impl DiagnosticCode {
 
     pub const fn fix(self) -> &'static str {
         match self {
-            Self::AdrDirNonDecision => {
-                "Set `kind: decision` in the frontmatter, or move the file out of the ADR directory."
-            }
-            Self::AdrFilename => {
-                "Rename the file to its id without `ADR-`, as in `YYYYMMDD-kebab-title.md`."
-            }
-            Self::AdrImmutabilityViolation => {
-                "Restore the accepted ADR, and record the change in a new ADR with `supersedes:`."
-            }
             Self::AmbiguousPolicyPatternBody => {
                 "Give the pattern either `pattern` or `rule`, and not both."
             }
@@ -117,10 +108,24 @@ impl DiagnosticCode {
             }
             Self::BrokenLink => "Correct the link target, or add the note it names.",
             Self::CheckFailed => "Repair the diagnostics above, then run `criv check`.",
-            Self::DecisionLocation => "Move the decision into the ADR directory.",
+            Self::DecisionDirNonDecision => {
+                "Set `kind: decision` in the frontmatter, or move the file out of the decision directory."
+            }
+            Self::DecisionFilename => {
+                "Rename the file to its id without `DEC-`, as in `YYYYMMDD-kebab-title.md`."
+            }
+            Self::DecisionImmutabilityViolation => {
+                "Restore the accepted decision, and record the change in a new decision with `supersedes:`."
+            }
+            Self::DecisionLocation => "Move the decision into the decision directory.",
+            Self::DocumentFormat => {
+                "Use required frontmatter and one H1 matching title; active decisions require Context, Decision, and Consequences H2 sections."
+            }
             Self::DuplicatePatternId => "Give each pattern a unique `id`.",
             Self::DuplicateId => "Give the note an `id` no other note uses.",
-            Self::DuplicatePolicyPattern => "Give each policy pattern in the ADR a unique `id`.",
+            Self::DuplicatePolicyPattern => {
+                "Give each policy pattern in the decision a unique `id`."
+            }
             Self::EmptyPolicyPattern => "Give the policy pattern a non-empty `id`.",
             Self::EmptyTargetScope => {
                 "Correct the target scope glob so it matches a source file, or remove it."
@@ -132,21 +137,20 @@ impl DiagnosticCode {
             Self::InconsistentSupersession => {
                 "Make `supersedes` and `superseded_by` agree in both decisions."
             }
-            Self::InvalidAdrId => {
-                "Use the id and file name that `criv adr new <title>` creates for the title."
+            Self::InvalidDecisionId => {
+                "Use the id and file name that `criv decision new <title>` creates for the title."
             }
             Self::InvalidFrontmatter => "Correct the YAML frontmatter block.",
             Self::InvalidGlob => "Correct the glob syntax, as in `src/**/*.rs`.",
             Self::InvalidKind => "Set `kind` to `doc` or to `decision`.",
             Self::InvalidPolicyPattern => "Correct the ast-grep pattern or rule syntax.",
-            Self::LegacyAdrId => "Rename it to the file that `criv adr new <title>` creates.",
             Self::LegacySourceTarget | Self::SourceWikilink => {
                 "Rewrite the target as an AST-aware selector, as in `src/main.rs#fn:run`."
             }
-            Self::DocumentFormat => {
-                "Use required frontmatter and one H1 matching title; active ADRs require Context, Decision, and Consequences H2 sections."
-            }
             Self::MissingId => "Add an `id` to the note frontmatter.",
+            Self::MissingPolicyGoverns => {
+                "Add a non-empty `governs:` scope to the decision (use `governs: [\"**\"]` for repository-wide policies)."
+            }
             Self::MissingPolicyPatternBody => "Give the pattern a `pattern` or a `rule`.",
             Self::MissingPolicyPatternDefinition => {
                 "Give the policy pattern a `language` and a `pattern` or a `rule`."
@@ -156,16 +160,16 @@ impl DiagnosticCode {
             Self::NonPortableNoteLink => "Use the portable link form `[[note-id|Text]]`.",
             Self::NotAVault => "criv init",
             Self::PolicyViolation => {
-                "Change the code, or write a successor ADR that retires the policy."
+                "Change the code, or write a successor decision that retires the policy."
             }
             Self::SupersessionCycle => {
                 "Break the cycle: a decision cannot supersede its own ancestor."
             }
             Self::UnknownSupersededBy | Self::UnknownSupersedes => {
-                "Name a decision that exists, or add the missing ADR."
+                "Name a decision that exists, or add the missing decision."
             }
             Self::UnresolvedGoverns => {
-                "Run `criv adr reconcile-sources --base <ref>` for a rename, or add a successor ADR for a deletion."
+                "Run `criv decision reconcile-sources --base <ref>` for a rename, or add a successor decision for a deletion."
             }
             Self::UnresolvedPattern => "Correct the pattern reference, or declare the pattern.",
             Self::UnresolvedTarget => {
