@@ -395,8 +395,11 @@ impl RepositoryWriteScope<'_> {
     }
 
     pub(crate) fn write_atomic(&self, destination: &Path, contents: &str) -> Result<()> {
-        self.target(destination)?
-            .write_atomic(contents.as_bytes(), None)
+        self.write_atomic_bytes(destination, contents.as_bytes())
+    }
+
+    pub(crate) fn write_atomic_bytes(&self, destination: &Path, contents: &[u8]) -> Result<()> {
+        self.target(destination)?.write_atomic(contents, None)
     }
 
     pub(crate) fn write_atomic_with_permissions(

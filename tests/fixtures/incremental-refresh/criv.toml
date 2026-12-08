@@ -1,6 +1,6 @@
 [vault]
 docs = "docs"
-adr = "adr"
+decisions = "decisions"
 
 [source]
 roots = ["src"]

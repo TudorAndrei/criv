@@ -8,7 +8,7 @@
     ".obsidian/**/*.md",
     ".agents/**",
     ".claude/**",
-    "docs/adr/[0-9]*.md",
+    "docs/decisions/[0-9]*.md",
     "fixtures/**",
     "site/**",
     ".site-build/**"

@@ -199,10 +199,10 @@ enum WatchedRole {
     Source,
 }
 
-/// The configured locations a watch generation observes: the ADR root and
+/// The configured locations a watch generation observes: the decision root and
 /// each Source root, relative to the repository root.
 fn watched_locations(config: &Config) -> impl Iterator<Item = (WatchedRole, String)> {
-    std::iter::once((WatchedRole::Docs, config.adr_root())).chain(
+    std::iter::once((WatchedRole::Docs, config.decisions_root())).chain(
         config
             .source_roots()
             .iter()
@@ -411,7 +411,7 @@ impl ActiveWatchGeneration {
         factory: &dyn WatcherFactory,
     ) -> std::result::Result<Self, CandidateFailure> {
         let root = files.root();
-        require_real_adr_root(files, &config.adr_path(root))
+        require_real_decisions_root(files, &config.decisions_path(root))
             .map_err(CandidateFailure::candidate)?;
         let topology = WatchTopology::observe(files, &config);
         let watcher = WatchBinding::start(factory, WatchSet::active(files, &config))
@@ -624,15 +624,15 @@ fn path_kind(files: &RepositoryFiles, path: &Path) -> EntryKind {
         .map_or(EntryKind::Other, |relative| files.entry_kind(relative))
 }
 
-fn require_real_adr_root(files: &RepositoryFiles, path: &Path) -> Result<()> {
+fn require_real_decisions_root(files: &RepositoryFiles, path: &Path) -> Result<()> {
     match path_kind(files, path) {
         EntryKind::Directory => Ok(()),
         EntryKind::File | EntryKind::Other => Err(CrivError::new(format!(
-            "configured ADR root {} must be a real directory",
+            "configured decision root {} must be a real directory",
             path.display()
         ))),
         EntryKind::Missing => Err(CrivError::new(format!(
-            "configured ADR root {} does not exist",
+            "configured decision root {} does not exist",
             path.display()
         ))),
     }
@@ -867,7 +867,7 @@ mod tests {
     fn active_watch_set_covers_config_docs_and_source_topology() {
         let temp = TempDir::new().unwrap();
         let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::create_dir_all(root.join("src")).unwrap();
         fs::create_dir_all(root.join("generated")).unwrap();
         let config = Config::parse(Some(
@@ -883,7 +883,7 @@ mod tests {
             set.targets,
             vec![
                 flat(root.to_path_buf()),
-                recursive(root.join("docs/adr")),
+                recursive(root.join("docs/decisions")),
                 flat(root.join("generated")),
                 recursive(root.join("src")),
             ]
@@ -894,7 +894,7 @@ mod tests {
     fn recovery_watch_set_keeps_only_candidate_recovery_paths() {
         let temp = TempDir::new().unwrap();
         let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::create_dir_all(root.join("src")).unwrap();
         fs::create_dir_all(root.join("generated")).unwrap();
         let config = Config::parse(Some(
@@ -910,7 +910,7 @@ mod tests {
             set.targets,
             vec![
                 flat(root.to_path_buf()),
-                recursive(root.join("docs/adr")),
+                recursive(root.join("docs/decisions")),
                 flat(root.join("generated")),
             ]
         );
@@ -938,7 +938,7 @@ mod tests {
     fn live_session_treats_its_disconnected_watcher_as_fatal() {
         let temp = TempDir::new().unwrap();
         let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(root.join("criv.toml"), "[index]\nsource = false\n").unwrap();
         let files = RepositoryFiles::open(root).unwrap();
         let mut session =
@@ -992,11 +992,11 @@ mod tests {
     fn refresh_fixture() -> (TempDir, RepositoryFiles, LiveWatchSession) {
         let temp = TempDir::new().unwrap();
         let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::create_dir_all(root.join("src")).unwrap();
         fs::write(root.join("src/lib.rs"), "pub fn initial() {}\n").unwrap();
         fs::write(
-            root.join("docs/adr/note.md"),
+            root.join("docs/decisions/note.md"),
             "---\nid: note\nkind: doc\ntitle: Note\n---\n\nInitial note.\n",
         )
         .unwrap();
@@ -1139,7 +1139,7 @@ mod tests {
         let (_temp, files, initial) = refresh_fixture();
         let factory = Arc::new(ScriptedWatcherFactory::new(vec![
             vec![WatcherPoll::Paths(vec![
-                files.root().join("docs/adr/note.md"),
+                files.root().join("docs/decisions/note.md"),
             ])],
             vec![],
             vec![],
@@ -1148,7 +1148,7 @@ mod tests {
         let before = published_artifacts(files.root());
         let previous = published_snapshot(files.root());
         fs::write(
-            files.root().join("docs/adr/note.md"),
+            files.root().join("docs/decisions/note.md"),
             "---\nid: note\nkind: doc\ntitle: Recovered\n---\n",
         )
         .unwrap();
@@ -1186,7 +1186,7 @@ mod tests {
     fn event_paths_choose_docs_reuse_or_source_refresh() {
         let (_temp, files, _initial) = refresh_fixture();
         let factory = Arc::new(ScriptedWatcherFactory::new(vec![vec![
-            WatcherPoll::Paths(vec![files.root().join("docs/adr/note.md")]),
+            WatcherPoll::Paths(vec![files.root().join("docs/decisions/note.md")]),
             WatcherPoll::Paths(vec![files.root().join("src/lib.rs")]),
         ]]));
         let mut session = LiveWatchSession::start(&files, factory).unwrap();
@@ -1196,7 +1196,7 @@ mod tests {
         )
         .unwrap();
         fs::write(
-            files.root().join("docs/adr/note.md"),
+            files.root().join("docs/decisions/note.md"),
             "---\nid: note\nkind: doc\ntitle: Docs Event Title\n---\n",
         )
         .unwrap();
@@ -1262,7 +1262,7 @@ mod tests {
     fn live_session_restarts_the_watcher_after_an_adapter_error() {
         let temp = TempDir::new().unwrap();
         let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(root.join("criv.toml"), "[index]\nsource = false\n").unwrap();
         let factory = Arc::new(ScriptedWatcherFactory::new(vec![
             vec![WatcherPoll::Error("injected watcher failure".into())],
@@ -1302,7 +1302,7 @@ mod tests {
     fn watcher_creation_failure_is_retried_only_once_per_interval() {
         let temp = TempDir::new().unwrap();
         let root = temp.path();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(root.join("criv.toml"), "[index]\nsource = false\n").unwrap();
         let factory = Arc::new(FailingWatcherFactory::default());
         let files = RepositoryFiles::open(root).unwrap();
@@ -1322,13 +1322,13 @@ mod tests {
 
         let repository = TempDir::new().unwrap();
         let outside = TempDir::new().unwrap();
-        fs::create_dir_all(outside.path().join("docs/adr")).unwrap();
+        fs::create_dir_all(outside.path().join("docs/decisions")).unwrap();
         symlink(outside.path(), repository.path().join("linked")).unwrap();
         let files = RepositoryFiles::open(repository.path()).unwrap();
         let linked_docs = files.root().join("linked/docs");
 
         assert_eq!(path_kind(&files, &linked_docs), EntryKind::Other);
-        assert!(require_real_adr_root(&files, &linked_docs).is_err());
+        assert!(require_real_decisions_root(&files, &linked_docs).is_err());
     }
 
     fn lock(root: &Path, mode: WatchMode) -> Result<WatchSessionLock> {

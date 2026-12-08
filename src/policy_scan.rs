@@ -16,7 +16,7 @@ pub struct PolicyScanPlan {
 }
 
 pub struct PlannedOwner {
-    adr_id: String,
+    decision_id: String,
     scopes: Vec<String>,
     paths: BTreeSet<String>,
     policies: Vec<PlannedPolicy>,
@@ -69,7 +69,7 @@ impl PolicyScanPlan {
                 .filter(|_| declaration.registered);
             match structural::compile_policy(policy.definition()) {
                 Ok(compiled) => {
-                    if let Some((pattern_id, adr_id)) = registered {
+                    if let Some((pattern_id, decision_id)) = registered {
                         let planned = PlannedPolicy {
                             pattern_id: pattern_id.to_string(),
                             definition: policy.clone(),
@@ -79,7 +79,7 @@ impl PolicyScanPlan {
                             Some((owner, _, policies)) if owner.rel_path() == note.rel_path() => {
                                 policies.push(planned);
                             }
-                            _ => owners.push((note, adr_id, vec![planned])),
+                            _ => owners.push((note, decision_id, vec![planned])),
                         }
                     }
                 }
@@ -98,12 +98,12 @@ impl PolicyScanPlan {
 
         let owners = owners
             .into_iter()
-            .map(|(note, adr_id, policies)| {
+            .map(|(note, decision_id, policies)| {
                 #[cfg(test)]
                 work::record(Work::PolicyScopeResolution);
                 PlannedOwner {
-                    adr_id: adr_id.to_string(),
-                    scopes: note.effective_governs().into_owned(),
+                    decision_id: decision_id.to_string(),
+                    scopes: note.governs().to_vec(),
                     paths: vault.governed_files(note).into_iter().collect(),
                     policies,
                 }
@@ -208,18 +208,18 @@ impl PolicyScanPlan {
             .zip(rows)
             .flat_map(|((owner, policy), rows)| {
                 rows.into_iter()
-                    .map(|row| policy_violation(&owner.adr_id, &policy.pattern_id, row))
+                    .map(|row| policy_violation(&owner.decision_id, &policy.pattern_id, row))
             })
             .collect())
     }
 }
 
-fn policy_violation(adr_id: &str, pattern_id: &str, row: StructuralMatch) -> Diagnostic {
+fn policy_violation(decision_id: &str, pattern_id: &str, row: StructuralMatch) -> Diagnostic {
     Diagnostic::error(
         DiagnosticCode::PolicyViolation,
         &row.path,
         Some(row.line),
-        format!("{adr_id} policy `{pattern_id}` matched `{}`", row.text),
+        format!("{decision_id} policy `{pattern_id}` matched `{}`", row.text),
     )
     .at(row.location)
 }
@@ -298,14 +298,17 @@ mod tests {
             [2, 1, 2]
         );
         assert_eq!(plan.owners.len(), 1);
-        assert_eq!(plan.owners[0].adr_id, "ADR-0001");
+        assert_eq!(plan.owners[0].decision_id, "DEC-20261117-two-policies");
         assert_eq!(
             plan.owners[0]
                 .policies
                 .iter()
                 .map(PlannedPolicy::pattern_id)
                 .collect::<Vec<_>>(),
-            vec!["ADR-0001/functions", "ADR-0001/structs"]
+            vec![
+                "DEC-20261117-two-policies/functions",
+                "DEC-20261117-two-policies/structs"
+            ]
         );
         assert_eq!(
             plan.owners[0].paths,
@@ -326,19 +329,19 @@ mod tests {
             [
                 (
                     "src/left.rs",
-                    "ADR-0001 policy `ADR-0001/functions` matched `fn left() {}`"
+                    "DEC-20261117-two-policies policy `DEC-20261117-two-policies/functions` matched `fn left() {}`"
                 ),
                 (
                     "src/right.rs",
-                    "ADR-0001 policy `ADR-0001/functions` matched `fn right() {}`"
+                    "DEC-20261117-two-policies policy `DEC-20261117-two-policies/functions` matched `fn right() {}`"
                 ),
                 (
                     "src/left.rs",
-                    "ADR-0001 policy `ADR-0001/structs` matched `struct Left;`"
+                    "DEC-20261117-two-policies policy `DEC-20261117-two-policies/structs` matched `struct Left;`"
                 ),
                 (
                     "src/right.rs",
-                    "ADR-0001 policy `ADR-0001/structs` matched `struct Right;`"
+                    "DEC-20261117-two-policies policy `DEC-20261117-two-policies/structs` matched `struct Right;`"
                 ),
             ]
         );
@@ -357,11 +360,11 @@ mod tests {
             [
                 (
                     "src/right.rs",
-                    "ADR-0001 policy `ADR-0001/functions` matched `fn right() {}`"
+                    "DEC-20261117-two-policies policy `DEC-20261117-two-policies/functions` matched `fn right() {}`"
                 ),
                 (
                     "src/right.rs",
-                    "ADR-0001 policy `ADR-0001/structs` matched `struct Right;`"
+                    "DEC-20261117-two-policies policy `DEC-20261117-two-policies/structs` matched `struct Right;`"
                 ),
             ]
         );
@@ -371,8 +374,8 @@ mod tests {
     fn superseded_accepted_policies_are_compiled_for_diagnostics_but_not_scanned() {
         let (temp, _) = policy_fixture("two-policies");
         fs::copy(
-            policy_fixture_root().join("mutations/0002-successor.md"),
-            temp.path().join("docs/adr/0002-successor.md"),
+            policy_fixture_root().join("mutations/20261118-successor.md"),
+            temp.path().join("docs/decisions/20261118-successor.md"),
         )
         .unwrap();
         let vault = load(temp.path());
@@ -417,15 +420,17 @@ mod tests {
     #[test]
     fn every_registered_failure_is_kept_in_pattern_id_order() {
         let (temp, _) = policy_fixture("invalid-policy");
-        let adr = temp.path().join("docs/adr/0001-policy.md");
-        let contents = fs::read_to_string(&adr)
+        let decision = temp
+            .path()
+            .join("docs/decisions/20261117-invalid-policy.md");
+        let contents = fs::read_to_string(&decision)
             .unwrap()
             .replace("\r\n", "\n")
             .replace(
                 "policy:\n  patterns:\n",
                 "policy:\n  patterns:\n    - id: also-invalid\n      language: rust\n",
             );
-        fs::write(&adr, contents).unwrap();
+        fs::write(&decision, contents).unwrap();
         let vault = load(temp.path());
 
         let plan = PolicyScanPlan::new(&vault);
@@ -435,7 +440,10 @@ mod tests {
                 .iter()
                 .map(|failure| failure.pattern_id.as_str())
                 .collect::<Vec<_>>(),
-            ["ADR-0001/also-invalid", "ADR-0001/invalid"]
+            [
+                "DEC-20261117-invalid-policy/also-invalid",
+                "DEC-20261117-invalid-policy/invalid"
+            ]
         );
     }
 
@@ -459,18 +467,18 @@ mod tests {
                 .iter()
                 .map(PlannedPolicy::pattern_id)
                 .collect::<Vec<_>>(),
-            ["ADR-0001/duplicate"]
+            ["DEC-20261117-duplicate-policies/duplicate"]
         );
         assert_eq!(
             paths_and_messages(&violations),
             [
                 (
                     "src/left.rs",
-                    "ADR-0001 policy `ADR-0001/duplicate` matched `fn left() {}`"
+                    "DEC-20261117-duplicate-policies policy `DEC-20261117-duplicate-policies/duplicate` matched `fn left() {}`"
                 ),
                 (
                     "src/right.rs",
-                    "ADR-0001 policy `ADR-0001/duplicate` matched `fn right() {}`"
+                    "DEC-20261117-duplicate-policies policy `DEC-20261117-duplicate-policies/duplicate` matched `fn right() {}`"
                 ),
             ]
         );
@@ -479,11 +487,11 @@ mod tests {
     #[test]
     fn padded_local_ids_name_one_pattern_in_state_links_and_violations() {
         let (temp, _) = policy_fixture("two-policies");
-        let adr = temp.path().join("docs/adr/0001-policy.md");
-        let contents = fs::read_to_string(&adr)
+        let decision = temp.path().join("docs/decisions/20261117-two-policies.md");
+        let contents = fs::read_to_string(&decision)
             .unwrap()
             .replace("- id: functions", "- id: \" functions \"");
-        fs::write(&adr, contents).unwrap();
+        fs::write(&decision, contents).unwrap();
         let vault = load(temp.path());
 
         let plan = PolicyScanPlan::new(&vault);
@@ -491,13 +499,17 @@ mod tests {
 
         assert_eq!(
             plan.owners[0].policies[0].pattern_id(),
-            "ADR-0001/functions"
+            "DEC-20261117-two-policies/functions"
         );
         assert_eq!(
             violations[0].message(),
-            "ADR-0001 policy `ADR-0001/functions` matched `fn left() {}`"
+            "DEC-20261117-two-policies policy `DEC-20261117-two-policies/functions` matched `fn left() {}`"
         );
-        assert!(vault.resolve_policy_pattern("ADR-0001/functions").is_some());
+        assert!(
+            vault
+                .resolve_policy_pattern("DEC-20261117-two-policies/functions")
+                .is_some()
+        );
     }
 
     fn paths_and_messages(violations: &[Diagnostic]) -> Vec<(&str, &str)> {

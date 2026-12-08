@@ -76,8 +76,7 @@ pub fn run(root: &Path, options: &EnforceOptions) -> Result<()> {
         .map(Diagnostic::describe)
         .collect();
     let import_violations = import_policy_violations(&vault, scanned_files.as_ref())?;
-    let legacy_ids = crate::adr::legacy_id_violations(vault.config(), changes.as_ref());
-    let adr_violations = crate::adr::change_violations(
+    let decision_violations = crate::decision::change_violations(
         &files,
         repository.as_ref(),
         vault.config(),
@@ -85,10 +84,9 @@ pub fn run(root: &Path, options: &EnforceOptions) -> Result<()> {
         options.stage,
     );
     let failures = Failure::in_priority_order(
-        legacy_ids,
         policy_violations,
         import_violations,
-        adr_violations,
+        decision_violations,
         errors,
     );
     let report = EnforceReport {
@@ -167,14 +165,12 @@ struct Failure {
 impl Failure {
     /// Every failing category; the first sets the exit status.
     fn in_priority_order(
-        legacy_ids: Vec<String>,
         policy_violations: Vec<String>,
         import_violations: Vec<String>,
-        adr_violations: Vec<String>,
+        decision_violations: Vec<String>,
         errors: usize,
     ) -> Vec<Self> {
         [
-            Self::new(DiagnosticCode::LegacyAdrId, "legacy ADR id", legacy_ids),
             Self::new(
                 DiagnosticCode::PolicyViolation,
                 "policy violation",
@@ -186,9 +182,9 @@ impl Failure {
                 import_violations,
             ),
             Self::new(
-                DiagnosticCode::AdrImmutabilityViolation,
-                "ADR immutability violation",
-                adr_violations,
+                DiagnosticCode::DecisionImmutabilityViolation,
+                "decision immutability violation",
+                decision_violations,
             ),
         ]
         .into_iter()

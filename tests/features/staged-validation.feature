@@ -29,8 +29,8 @@ Feature: Validate staged documentation changes
     And a staged note "guide" that links to "missing-added"
     When I run criv check --changed --filter broken-link
     Then the command fails
-    And stdout contains "docs/adr/0002-guide.md"
-    And stdout contains "docs/adr/0001-unchanged-broken.md"
+    And stdout contains "docs/decisions/20261117-guide.md"
+    And stdout contains "docs/decisions/20261117-unchanged-broken.md"
 
   Scenario: Check all decisions after a staged decision is edited
     Given a committed vault
@@ -49,7 +49,7 @@ Feature: Validate staged documentation changes
     And the note "change-me" is <change> and staged
     When I run criv check --changed --filter broken-link
     Then the command fails
-    And stdout contains "docs/adr/0001-unchanged-broken.md"
+    And stdout contains "docs/decisions/20261117-unchanged-broken.md"
 
     Examples:
       | change   |
@@ -58,12 +58,12 @@ Feature: Validate staged documentation changes
 
   Scenario: Check decision policies on staged sources
     Given a committed vault
-    And general documentation outside the ADR folder
+    And general documentation outside the decision folder
     And a committed decision that forbids println in Rust sources
     And a staged Rust source that calls println
     When I run criv check --changed --filter policy-violation
     Then the command fails
-    And stdout contains "ADR-0999 policy"
+    And stdout contains "DEC-20260803-no-println policy"
     And stdout contains "src/lib.rs:2"
 
   Scenario: Refuse to fix files during a staged check

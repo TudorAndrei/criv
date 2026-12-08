@@ -61,24 +61,24 @@
           "path": "src/two/shared.rs#L1-L1"
         },
         {
-          "id": "note:ADR-0001",
+          "id": "note:DEC-20260510-local-cli-vault-architecture",
           "hash": "fd02f6e351b5d759cc242963f3a2415cad9946f72131803f342b477ad73f8aa4",
           "kind": "decision",
           "label": "Local CLI vault architecture",
-          "path": "docs/adr/0001-local-cli-vault-architecture.md"
+          "path": "docs/decisions/20260510-local-cli-vault-architecture.md"
         },
         {
-          "id": "note:ADR-0001#local-cli-vault-architecture",
+          "id": "note:DEC-20260510-local-cli-vault-architecture#local-cli-vault-architecture",
           "hash": "2f794d7b4baa3902bf90bd7f063fb75502c4fbf3a6a10c1dc65569a2fd27e93d",
           "kind": "doc-heading",
           "label": "Local CLI vault architecture",
-          "path": "docs/adr/0001-local-cli-vault-architecture.md#L13:H1"
+          "path": "docs/decisions/20260510-local-cli-vault-architecture.md#L15:H1"
         },
         {
-          "id": "pattern:ADR-0001/no-block-on",
+          "id": "pattern:DEC-20260510-local-cli-vault-architecture/no-block-on",
           "hash": "cf1b1a3efb133a48c28d6a37f446b8cf8c412328dbea0194fca9f7dc142ee93a",
           "kind": "pattern",
-          "label": "ADR-0001/no-block-on",
+          "label": "DEC-20260510-local-cli-vault-architecture/no-block-on",
           "path": null
         },
         {
@@ -129,55 +129,55 @@
           "hash": "0188c625fd9041d9eb3974d45f2eef56802877cc338e7d0f077c0a3ff913af47"
         },
         {
-          "from": "note:ADR-0001",
-          "to": "note:ADR-0001#local-cli-vault-architecture",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
+          "to": "note:DEC-20260510-local-cli-vault-architecture#local-cli-vault-architecture",
           "kind": "contains",
           "hash": "d854105dbd58efc77159260190c9ff6117effdef2fd2c132b51ac6a3f57819da"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "code:src/helper.rs",
           "kind": "governs",
           "hash": "0efe6e39b23613ef93a7efb6d6f9f5b5ba588d956505d053049fd636238caa1c"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "code:src/lib.rs",
           "kind": "governs",
           "hash": "09691ad7fb54ea426bb0a4aaf18a57a9a3f531f2c024436d074aee47b38f9246"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "code:src/one/shared.rs",
           "kind": "governs",
           "hash": "82370c863933b4754d9d9109968b98d9a68a0833b0ac91998d019823302656c5"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "code:src/two/shared.rs",
           "kind": "governs",
           "hash": "6867dac0d24645edbdbe4f9a3bf72af639a6d625a05e9f76ceb5f5b210f197a3"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "note:collision-note",
           "kind": "cites",
           "hash": "b7ce5e8f0ee0fe44e34fd2b63ada47679cfbb3da341d5e61ae4c43fdc94770b1"
         },
         {
-          "from": "note:ADR-0001",
-          "to": "pattern:ADR-0001/no-block-on",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
+          "to": "pattern:DEC-20260510-local-cli-vault-architecture/no-block-on",
           "kind": "references",
           "hash": "50c6f625e1449cf195b413669d44a6571e3b6fc74d002c2bc8485711d5d36c91"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "code:src/helper.rs",
           "kind": "references",
           "hash": "5f98ae781000aba37d06c32bf9a43041391a1c589070286b7019bb444cb042b2"
         },
         {
-          "from": "note:ADR-0001",
+          "from": "note:DEC-20260510-local-cli-vault-architecture",
           "to": "code:src/lib.rs",
           "kind": "references",
           "hash": "6a48ee201e298bd8d8b7bd3f19b4ac8de2923773cc75a05eca4bdf2808eed842"
@@ -197,10 +197,10 @@
       ]
     },
     "registered-patterns": [
-      "ADR-0001/no-block-on"
+      "DEC-20260510-local-cli-vault-architecture/no-block-on"
     ],
     "patterns": {
-      "ADR-0001/no-block-on": []
+      "DEC-20260510-local-cli-vault-architecture/no-block-on": []
     },
     "source-index": [
       {
@@ -279,25 +279,25 @@
       "note": null
     },
     {
-      "target": "match:ADR-0001/no-block-on",
+      "target": "match:DEC-20260510-local-cli-vault-architecture/no-block-on",
       "source": null,
       "ambiguous": null,
-      "pattern": "ADR-0001/no-block-on",
+      "pattern": "DEC-20260510-local-cli-vault-architecture/no-block-on",
       "note": null
     },
     {
-      "target": "ADR-0001#match:ADR-0001/no-block-on",
+      "target": "DEC-20260510-local-cli-vault-architecture#match:DEC-20260510-local-cli-vault-architecture/no-block-on",
       "source": null,
       "ambiguous": null,
-      "pattern": "ADR-0001/no-block-on",
+      "pattern": "DEC-20260510-local-cli-vault-architecture/no-block-on",
       "note": null
     },
     {
-      "target": "0001-local-cli-vault-architecture|ADR-0001",
+      "target": "20260510-local-cli-vault-architecture|DEC-20260510-local-cli-vault-architecture",
       "source": null,
       "ambiguous": null,
       "pattern": null,
-      "note": "ADR-0001"
+      "note": "DEC-20260510-local-cli-vault-architecture"
     },
     {
       "target": "missing.rs",

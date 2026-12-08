@@ -198,11 +198,11 @@ impl VaultEventFilter {
     pub(crate) fn new(root: &Path, config: &Config) -> Self {
         Self {
             root: root.to_path_buf(),
-            docs: config.adr_root(),
+            docs: config.decisions_root(),
         }
     }
 
-    /// Whether a change at `event` is below the ADR root and outside every
+    /// Whether a change at `event` is below the decision root and outside every
     /// directory that the vault walk prunes. A path that is not valid UTF-8
     /// is judged by its lossy form.
     pub(crate) fn relevant(&self, event: &Path) -> bool {
@@ -216,7 +216,8 @@ impl VaultEventFilter {
     }
 }
 
-/// The notes and assets under the selected repository-relative ADR directory.
+/// The notes and assets under the selected repository-relative decision
+/// directory.
 pub fn discover_vault(root: &Path, docs_relative: &str) -> Result<VaultPaths> {
     let profile = Arc::new(Profile::Vault);
     if profile_prunes_path(profile.as_ref(), docs_relative) {
@@ -806,15 +807,15 @@ mod tests {
         let root = Path::new("/repository");
         let filter = VaultEventFilter::new(root, &Config::default());
 
-        assert!(filter.relevant(&root.join("docs/adr")));
-        assert!(filter.relevant(&root.join("docs/adr/note.md")));
-        assert!(filter.relevant(&root.join("docs/adr/sub")));
-        assert!(!filter.relevant(&root.join("docs/adr/node_modules/pkg/readme.md")));
-        assert!(!filter.relevant(&root.join("docs/adr/target")));
-        assert!(!filter.relevant(&root.join("docs/adr/.criv/state.json")));
+        assert!(filter.relevant(&root.join("docs/decisions")));
+        assert!(filter.relevant(&root.join("docs/decisions/note.md")));
+        assert!(filter.relevant(&root.join("docs/decisions/sub")));
+        assert!(!filter.relevant(&root.join("docs/decisions/node_modules/pkg/readme.md")));
+        assert!(!filter.relevant(&root.join("docs/decisions/target")));
+        assert!(!filter.relevant(&root.join("docs/decisions/.criv/state.json")));
         assert!(!filter.relevant(&root.join("docsite/note.md")));
         assert!(!filter.relevant(&root.join("src/lib.rs")));
-        assert!(!filter.relevant(Path::new("/elsewhere/docs/adr/note.md")));
+        assert!(!filter.relevant(Path::new("/elsewhere/docs/decisions/note.md")));
     }
 
     #[test]

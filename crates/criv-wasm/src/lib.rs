@@ -275,8 +275,11 @@ mod tests {
 
         let projections = initial_projections(&prepared);
         assert_eq!(projections["summary"]["schema"], "criv.state.v1");
-        assert_eq!(projections["registeredPatterns"][0], "ADR-0001/entrypoint");
-        assert!(projections["patternMatches"]["ADR-0001/entrypoint"].is_array());
+        assert_eq!(
+            projections["registeredPatterns"][0],
+            "DEC-20261117-entrypoint/entrypoint"
+        );
+        assert!(projections["patternMatches"]["DEC-20261117-entrypoint/entrypoint"].is_array());
     }
 
     #[test]

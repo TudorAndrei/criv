@@ -1,8 +1,8 @@
 ---
 name: checking-drift
-description: Use when a criv command fails or prints a diagnostic, when reading a criv error code, fix line, or next command, or when validating that documents, ADR metadata, wiki-links, source references, and generated state still match the code.
+description: Use when a criv command fails or prints a diagnostic, when reading a criv error code, fix line, or next command, or when validating that documents, decision metadata, wiki-links, source references, and generated state still match the code.
 metadata:
-  criv-template: blake3:b46c75986b7b260b
+  criv-template: blake3:1cda63c798885c4d
 ---
 
 # Checking drift
@@ -21,7 +21,12 @@ check` is the whole verdict: the vault is **green** when the command prints
    --format json` when an agent or a script consumes the diagnostics.
 3. Apply the diagnostic repairs, then run the command the `next:` line names.
    Checks are read-only. Use the repository's separate formatter for style.
-4. Run `criv enforce --stage ci` when the change touches ADR-governed source.
+4. Run `criv enforce --stage ci` when the change touches decision-governed
+   source.
+
+If `criv.toml` still uses legacy `vault.adr`, run `criv migrate --check` to
+preview and `criv migrate` to upgrade the vault to `vault.decisions` and
+`DEC-*` identifiers before running `criv check`.
 
 Repeat until a run that included your change comes back green.
 
@@ -31,8 +36,8 @@ A diagnostic names a severity, a code, a file, and a message, and it carries a
 `fix:` line under it:
 
 ```text
-error[unresolved-governs] docs/adr/0007-example.md: governs glob `src/old.rs` matches no source files
-  fix: Run `criv adr reconcile-sources --base <ref>` for a rename, or add a successor ADR for a deletion.
+error[unresolved-governs] docs/decisions/20261117-example.md: governs glob `src/old.rs` matches no source files
+  fix: Run `criv decision reconcile-sources --base <ref>` for a rename, or add a successor decision for a deletion.
 next: apply the fixes above, then run `criv check`
 ```
 
@@ -44,9 +49,10 @@ Correct the file the diagnostic names, or correct the code that made the claim
 false. Treat a diagnostic that misreads the repository as a criv bug worth
 reporting.
 
-A governs or policy diagnostic names an ADR. Run `criv check --filter <ADR-ID>`
-to isolate its current diagnostics. The `writing-decisions` skill owns the ADR
-side of that fix.
+A governs or policy diagnostic (`unresolved-governs`, `missing-policy-governs`,
+`policy-violation`) names a decision. Run `criv check --filter <DEC-ID>` to
+isolate its current diagnostics. The `writing-decisions` skill owns the
+decision side of that fix.
 
 ## Reading a failure
 
@@ -61,16 +67,15 @@ fix: criv init
 
 Key recovery on the code when there is one. These are the coded failures:
 
-| Code                         | Meaning                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| `not-a-vault`                | The working directory holds no `criv.toml`. Check the directory before running `criv init`. |
-| `check-failed`               | `criv check` found errors. The diagnostics above it say which.                              |
-| `policy-violation`           | An ADR policy pattern matched. Change the code, or supersede the ADR.                       |
-| `import-policy-violation`    | An import broke a rule in `criv.toml`.                                                      |
-| `adr-immutability-violation` | An accepted ADR changed. Restore it and write a successor.                                  |
-| `legacy-adr-id`              | A new ADR file has a legacy `NNNN-` name. Rename it to the file `criv adr new` creates.     |
-| `enforcement-failed`         | Validation errors blocked the stage. Run `criv check`.                                      |
-| `vault-outside-git-root`     | The vault is not the root of the Git worktree. Run criv from the worktree root.             |
+| Code                              | Meaning                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `not-a-vault`                     | The working directory holds no `criv.toml`. Check the directory before running `criv init`. |
+| `check-failed`                    | `criv check` found errors. The diagnostics above it say which.                              |
+| `policy-violation`                | A decision policy pattern matched. Change the code, or supersede the decision.              |
+| `import-policy-violation`         | An import broke a rule in `criv.toml`.                                                      |
+| `decision-immutability-violation` | An accepted decision changed. Restore it and write a successor.                             |
+| `enforcement-failed`              | Validation errors blocked the stage. Run `criv check`.                                      |
+| `vault-outside-git-root`          | The vault is not the root of the Git worktree. Run criv from the worktree root.             |
 
 Exit codes are the fast signal: `0` succeeded, `1` the command failed, `2` the
 command line was wrong.

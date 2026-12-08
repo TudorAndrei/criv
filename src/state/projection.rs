@@ -362,7 +362,7 @@ pub(super) fn note_rows(vault: &Vault, note: &Note) -> NoteRows {
         graph.edge(&note_id, &heading_id, EdgeKind::Contains);
     }
 
-    if !note.effective_governs().is_empty() {
+    if !note.governs().is_empty() {
         dependencies.catalog_sensitive = true;
     }
     for source_file in vault.governed_files(note) {

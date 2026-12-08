@@ -3,7 +3,7 @@
 //! Callers use criv values and errors only. `git2` objects stay in this module
 //! so a runtime subprocess alternative cannot grow beside the embedded backend.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::io::Write;
@@ -415,6 +415,57 @@ impl GitRepository {
             .ok_or_else(|| CrivError::new(format!("Git {revision} does not contain `{path}`")))?;
         String::from_utf8(file.bytes)
             .map_err(|_| CrivError::new(format!("Git blob `{revision}:{path}` is not valid UTF-8")))
+    }
+
+    /// Every regular blob under `prefix` (a `/`-terminated directory prefix, or
+    /// `""` for the repository root) in the commit tree `reference`.
+    pub(crate) fn tree_files_under(
+        &self,
+        reference: &str,
+        prefix: &str,
+    ) -> Result<BTreeMap<String, Vec<u8>>> {
+        let tree = self.tree_at(reference)?;
+        let mut files = BTreeMap::new();
+        let mut walk_error: Option<CrivError> = None;
+        let walk_result = tree.walk(git2::TreeWalkMode::PreOrder, |dir, entry| {
+            let Ok(name) = entry.name() else {
+                return git2::TreeWalkResult::Ok;
+            };
+            let full_path = format!("{dir}{name}");
+            if entry.kind() == Some(git2::ObjectType::Tree) {
+                let dir_prefix = format!("{full_path}/");
+                if !prefix.is_empty()
+                    && !dir_prefix.starts_with(prefix)
+                    && !prefix.starts_with(&dir_prefix)
+                {
+                    return git2::TreeWalkResult::Skip;
+                }
+                return git2::TreeWalkResult::Ok;
+            }
+            if entry.kind() != Some(git2::ObjectType::Blob) {
+                return git2::TreeWalkResult::Ok;
+            }
+            if !prefix.is_empty() && !full_path.starts_with(prefix) {
+                return git2::TreeWalkResult::Ok;
+            }
+            match self.repository.find_blob(entry.id()) {
+                Ok(blob) => {
+                    files.insert(full_path, blob.content().to_vec());
+                    git2::TreeWalkResult::Ok
+                }
+                Err(error) => {
+                    walk_error = Some(CrivError::new(format!(
+                        "Git commit `{reference}` blob `{full_path}` failed: {error}"
+                    )));
+                    git2::TreeWalkResult::Abort
+                }
+            }
+        });
+        if let Some(error) = walk_error {
+            return Err(error);
+        }
+        walk_result.map_err(git_error(format!("Git tree walk at `{reference}` failed")))?;
+        Ok(files)
     }
 
     /// Every path that differs between `HEAD`, the index, and the worktree,

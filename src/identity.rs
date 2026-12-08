@@ -10,96 +10,76 @@ pub fn slug(value: &str) -> String {
         .join("-")
 }
 
-/// The H2 sections an active ADR holds, in this order.
-pub const ADR_SECTIONS: [&str; 3] = ["Context", "Decision", "Consequences"];
+/// The H2 sections an active decision holds, in this order.
+pub const DECISION_SECTIONS: [&str; 3] = ["Context", "Decision", "Consequences"];
 
-const ADR_PREFIX: &str = "ADR-";
+/// The prefix of every decision identifier.
+pub const DECISION_PREFIX: &str = "DEC-";
 
-/// An ADR id. Published ADRs keep their legacy number; every new ADR takes a
-/// date and its title slug, so concurrent branches cannot collide.
+/// The id of the decision index note (`README.md`).
+pub const DECISION_INDEX_ID: &str = "DEC-README";
+
+/// A decision id: `DEC-YYYYMMDD-slug`, in a file named `YYYYMMDD-slug.md`.
+///
+/// The date and title slug make concurrent branch additions collision-free
+/// without central numbering.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AdrId<'a> {
-    /// `ADR-NNNN`, in a file named `NNNN-slug.md`.
-    Legacy(u32),
-    /// `ADR-YYYYMMDD-slug`, in a file named `YYYYMMDD-slug.md`.
-    Dated { date: &'a str, slug: &'a str },
+pub struct DecisionId<'a> {
+    pub date: &'a str,
+    pub slug: &'a str,
 }
 
-impl<'a> AdrId<'a> {
-    /// Parse an `ADR-NNNN` or `ADR-YYYYMMDD-slug` id.
+impl<'a> DecisionId<'a> {
+    /// Parse a `DEC-YYYYMMDD-slug` id.
     pub fn parse(id: &'a str) -> Option<Self> {
-        Self::parse_key(id.strip_prefix(ADR_PREFIX)?)
+        Self::parse_key(id.strip_prefix(DECISION_PREFIX)?)
     }
 
-    /// The id a file stem names: `NNNN`, `NNNN-slug`, or `YYYYMMDD-slug`.
+    /// The id a file stem names: `YYYYMMDD-slug`.
     pub fn of_stem(stem: &'a str) -> Option<Self> {
-        legacy_stem(stem).map_or_else(
-            || Self::parse_key(stem),
-            |(number, _)| Some(Self::Legacy(number)),
-        )
+        Self::parse_key(stem)
     }
 
-    /// The id the stem of an ADR path or link target names, with or without
+    /// The id the stem of a decision path or link target names, with or without
     /// `.md`.
     pub fn of_path(path: &'a str) -> Option<Self> {
         Self::of_stem(file_stem(path))
     }
 
     fn parse_key(key: &'a str) -> Option<Self> {
-        if let Some(number) = legacy_number(key) {
-            return Some(Self::Legacy(number));
-        }
         let (date, slug) = key.split_once('-')?;
-        (is_civil_date(date) && is_dated_slug(slug)).then_some(Self::Dated { date, slug })
+        (is_civil_date(date) && is_dated_slug(slug)).then_some(Self { date, slug })
     }
 
-    /// Whether `stem` is the file stem this id requires: `NNNN-slug` for a
-    /// legacy id and exactly `YYYYMMDD-slug` for a dated one.
+    /// Whether `stem` is the exact file stem `YYYYMMDD-slug` this id requires.
     pub fn names_file(self, stem: &str) -> bool {
-        match self {
-            Self::Legacy(number) => legacy_stem(stem)
-                .is_some_and(|(stem_number, slug)| stem_number == number && slug.is_some()),
-            Self::Dated { .. } => self.dated_stem().is_some_and(|expected| expected == stem),
-        }
+        self.stem() == stem
     }
 
-    /// The file name this id requires for an ADR titled with `title_slug`.
-    pub fn filename(self, title_slug: &str) -> String {
-        match self {
-            Self::Legacy(number) => format!("{number:04}-{title_slug}.md"),
-            Self::Dated { date, slug } => format!("{date}-{slug}.md"),
-        }
+    /// The file stem `YYYYMMDD-slug` this id requires.
+    pub fn stem(self) -> String {
+        format!("{}-{}", self.date, self.slug)
     }
 
-    fn dated_stem(self) -> Option<String> {
-        match self {
-            Self::Legacy(_) => None,
-            Self::Dated { date, slug } => Some(format!("{date}-{slug}")),
-        }
+    /// The file name `YYYYMMDD-slug.md` this id requires.
+    pub fn filename(self) -> String {
+        format!("{}-{}.md", self.date, self.slug)
     }
 }
 
-impl fmt::Display for AdrId<'_> {
+impl fmt::Display for DecisionId<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Legacy(number) => write!(formatter, "{ADR_PREFIX}{number:04}"),
-            Self::Dated { date, slug } => write!(formatter, "{ADR_PREFIX}{date}-{slug}"),
-        }
+        write!(formatter, "{DECISION_PREFIX}{}-{}", self.date, self.slug)
     }
 }
 
-pub fn is_adr_id(value: &str) -> bool {
-    AdrId::parse(value).is_some()
+pub fn is_decision_id(value: &str) -> bool {
+    DecisionId::parse(value).is_some()
 }
 
-/// Whether the stem of `path` is a legacy `NNNN` or `NNNN-slug` ADR name.
-pub fn is_legacy_adr_path(path: &str) -> bool {
-    legacy_stem(file_stem(path)).is_some()
-}
-
-/// The dated id of an ADR titled `title` on `date` (`YYYYMMDD`), or why
+/// The dated id of a decision titled `title` on `date` (`YYYYMMDD`), or why
 /// there is none.
-pub fn dated_adr_id(date: &str, title: &str) -> Result<String, String> {
+pub fn dated_decision_id(date: &str, title: &str) -> Result<String, String> {
     if !is_civil_date(date) {
         return Err(format!(
             "date `{date}` is not a calendar date in YYYYMMDD form"
@@ -116,7 +96,7 @@ pub fn dated_adr_id(date: &str, title: &str) -> Result<String, String> {
             "title slug `{slug}` must use only ASCII letters and digits"
         ));
     }
-    Ok(AdrId::Dated { date, slug: &slug }.to_string())
+    Ok(DecisionId { date, slug: &slug }.to_string())
 }
 
 fn file_stem(path: &str) -> &str {
@@ -124,23 +104,8 @@ fn file_stem(path: &str) -> &str {
     name.strip_suffix(".md").unwrap_or(name)
 }
 
-/// Split a legacy ADR file stem, `NNNN` or `NNNN-slug`, into its number and
-/// slug.
-fn legacy_stem(stem: &str) -> Option<(u32, Option<&str>)> {
-    let (number, slug) = stem
-        .split_once('-')
-        .map_or((stem, None), |(number, slug)| (number, Some(slug)));
-    Some((legacy_number(number)?, slug))
-}
-
-fn legacy_number(digits: &str) -> Option<u32> {
-    (digits.len() == 4 && digits.bytes().all(|byte| byte.is_ascii_digit()))
-        .then(|| digits.parse().ok())
-        .flatten()
-}
-
 /// Lowercase ASCII words of letters and digits joined by single `-`.
-fn is_dated_slug(slug: &str) -> bool {
+pub fn is_dated_slug(slug: &str) -> bool {
     slug.split('-').all(|word| {
         !word.is_empty()
             && word
@@ -151,7 +116,7 @@ fn is_dated_slug(slug: &str) -> bool {
 
 /// Whether `date` is eight digits naming a day of the proleptic Gregorian
 /// calendar.
-fn is_civil_date(date: &str) -> bool {
+pub fn is_civil_date(date: &str) -> bool {
     if date.len() != 8 || !date.bytes().all(|byte| byte.is_ascii_digit()) {
         return false;
     }
@@ -201,18 +166,18 @@ pub fn civil_date(mut days: u64) -> String {
     format!("{year:04}{month:02}{:02}", days.saturating_add(1))
 }
 
-/// The full id of an ADR policy pattern: `<ADR id>/local-id`. Surrounding
-/// whitespace in the local id is not part of the id.
-pub fn pattern_id(adr_id: &str, local_id: &str) -> String {
-    format!("{adr_id}/{}", local_id.trim())
+/// The full id of a decision policy pattern: `<decision id>/local-id`.
+/// Surrounding whitespace in the local id is not part of the id.
+pub fn pattern_id(decision_id: &str, local_id: &str) -> String {
+    format!("{decision_id}/{}", local_id.trim())
 }
 
-/// Split a full pattern id at its first `/` into its ADR id and its
+/// Split a full pattern id at its first `/` into its decision id and its
 /// non-empty local id.
 pub fn split_pattern_id(pattern_id: &str) -> Option<(&str, &str)> {
-    let (adr_id, local_id) = pattern_id.split_once('/')?;
+    let (decision_id, local_id) = pattern_id.split_once('/')?;
     let local_id = local_id.trim();
-    (is_adr_id(adr_id) && !local_id.is_empty()).then_some((adr_id, local_id))
+    (is_decision_id(decision_id) && !local_id.is_empty()).then_some((decision_id, local_id))
 }
 
 #[cfg(test)]
@@ -220,67 +185,63 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_legacy_and_dated_ids() {
-        assert_eq!(AdrId::parse("ADR-0042"), Some(AdrId::Legacy(42)));
+    fn parses_dated_decision_ids_only() {
         assert_eq!(
-            AdrId::parse("ADR-20261117-use-dated-ids"),
-            Some(AdrId::Dated {
+            DecisionId::parse("DEC-20261117-use-dated-ids"),
+            Some(DecisionId {
                 date: "20261117",
                 slug: "use-dated-ids"
             })
         );
         assert_eq!(
-            AdrId::parse("ADR-20240229-leap-day").map(|id| id.to_string()),
-            Some("ADR-20240229-leap-day".to_owned())
+            DecisionId::parse("DEC-20240229-leap-day").map(|id| id.to_string()),
+            Some("DEC-20240229-leap-day".to_owned())
         );
         for invalid in [
-            "ADR-42",
-            "ADR-0042-slug",
-            "ADR-20261117",
-            "ADR-20261117-",
-            "ADR-20261117-Upper",
-            "ADR-20261117-double--dash",
-            "ADR-20261117-trailing-",
-            "ADR-20261301-bad-month",
-            "ADR-20261131-bad-day",
-            "ADR-20230229-not-leap",
-            "ADR-2026111-short-date",
-            "ADR-README",
+            "ADR-0042",
+            "ADR-20261117-use-dated-ids",
+            "DEC-0042",
+            "DEC-0042-slug",
+            "DEC-20261117",
+            "DEC-20261117-",
+            "DEC-20261117-Upper",
+            "DEC-20261117-double--dash",
+            "DEC-20261117-trailing-",
+            "DEC-20261301-bad-month",
+            "DEC-20261131-bad-day",
+            "DEC-20230229-not-leap",
+            "DEC-2026111-short-date",
+            "DEC-README",
             "20261117-no-prefix",
         ] {
-            assert_eq!(AdrId::parse(invalid), None, "{invalid}");
+            assert_eq!(DecisionId::parse(invalid), None, "{invalid}");
         }
     }
 
     #[test]
     fn file_stems_name_their_ids() {
+        assert_eq!(DecisionId::of_path("docs/decisions/0007-topic.md"), None);
+        assert_eq!(DecisionId::of_path("0007"), None);
+        let dated = DecisionId::parse("DEC-20261117-topic").unwrap();
         assert_eq!(
-            AdrId::of_path("docs/adr/0007-topic.md"),
-            Some(AdrId::Legacy(7))
+            DecisionId::of_path("docs/decisions/20261117-topic.md"),
+            Some(dated)
         );
-        assert_eq!(AdrId::of_path("0007"), Some(AdrId::Legacy(7)));
-        let dated = AdrId::parse("ADR-20261117-topic").unwrap();
-        assert_eq!(AdrId::of_path("docs/adr/20261117-topic.md"), Some(dated));
         assert!(dated.names_file("20261117-topic"));
         assert!(!dated.names_file("20261117-other"));
         assert!(!dated.names_file("20261118-topic"));
-        assert!(AdrId::Legacy(7).names_file("0007-anything"));
-        assert!(!AdrId::Legacy(7).names_file("0007"));
-        assert_eq!(dated.filename("ignored"), "20261117-topic.md");
-        assert_eq!(AdrId::Legacy(7).filename("topic"), "0007-topic.md");
-        assert!(is_legacy_adr_path("docs/adr/0007-topic.md"));
-        assert!(!is_legacy_adr_path("docs/adr/20261117-topic.md"));
+        assert_eq!(dated.filename(), "20261117-topic.md");
     }
 
     #[test]
     fn dated_ids_take_the_title_slug() {
         assert_eq!(
-            dated_adr_id("20261117", "Use Dated ADR IDs!").as_deref(),
-            Ok("ADR-20261117-use-dated-adr-ids")
+            dated_decision_id("20261117", "Use Dated Decision IDs!").as_deref(),
+            Ok("DEC-20261117-use-dated-decision-ids")
         );
-        assert!(dated_adr_id("20261117", "!!!").is_err());
-        assert!(dated_adr_id("20261117", "Café").is_err());
-        assert!(dated_adr_id("20261332", "Topic").is_err());
+        assert!(dated_decision_id("20261117", "!!!").is_err());
+        assert!(dated_decision_id("20261117", "Café").is_err());
+        assert!(dated_decision_id("20261332", "Topic").is_err());
     }
 
     #[test]
@@ -295,14 +256,15 @@ mod tests {
     #[test]
     fn pattern_ids_split_at_the_first_slash() {
         assert_eq!(
-            split_pattern_id("ADR-20261117-foo/local/id"),
-            Some(("ADR-20261117-foo", "local/id"))
+            split_pattern_id("DEC-20261117-foo/local/id"),
+            Some(("DEC-20261117-foo", "local/id"))
         );
         assert_eq!(
-            split_pattern_id("ADR-0001/ no-print "),
-            Some(("ADR-0001", "no-print"))
+            split_pattern_id("DEC-20261117-foo/ no-print "),
+            Some(("DEC-20261117-foo", "no-print"))
         );
-        assert_eq!(split_pattern_id("ADR-0001/ "), None);
+        assert_eq!(split_pattern_id("DEC-20261117-foo/ "), None);
+        assert_eq!(split_pattern_id("ADR-0001/no-print"), None);
         assert_eq!(split_pattern_id("guide/local"), None);
     }
 }

@@ -141,22 +141,24 @@ mod tests {
         let root = tempfile::TempDir::new().unwrap();
         let root = root.path();
         std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::create_dir_all(root.join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         std::fs::write(root.join("criv.toml"), "[source]\nroots = [\"src\"]\n").unwrap();
         std::fs::write(root.join("src/lib.rs"), "fn run() {}\n").unwrap();
         std::fs::write(root.join("src/helper.rs"), "fn help() {}\n").unwrap();
         std::fs::write(
-            root.join("docs/adr/lib.rs.md"),
+            root.join("docs/decisions/lib.rs.md"),
             "---\nid: collision-note\nkind: doc\ntitle: Collision note\n---\n\n# Collision note\n",
         )
         .unwrap();
         std::fs::write(
-            root.join("docs/adr/0001-local-cli-vault-architecture.md"),
+            root.join("docs/decisions/20260510-local-cli-vault-architecture.md"),
             r#"---
-id: ADR-0001
+id: DEC-20260510-local-cli-vault-architecture
 kind: decision
 title: Local CLI vault architecture
 status: accepted
+governs:
+  - src/**
 policy:
   patterns:
     - id: no-block-on
@@ -166,7 +168,7 @@ policy:
 
 # Local CLI vault architecture
 
-See [[lib.rs]], [[match:ADR-0001/no-block-on]], and [[helper.rs#help]].
+See [[lib.rs]], [[match:DEC-20260510-local-cli-vault-architecture/no-block-on]], and [[helper.rs#help]].
 "#,
         )
         .unwrap();
@@ -180,10 +182,15 @@ See [[lib.rs]], [[match:ADR-0001/no-block-on]], and [[helper.rs#help]].
         for (kind, target) in [
             ("cites", "note:collision-note"),
             ("references", "code:src/helper.rs"),
-            ("references", "pattern:ADR-0001/no-block-on"),
+            (
+                "references",
+                "pattern:DEC-20260510-local-cli-vault-architecture/no-block-on",
+            ),
         ] {
             assert!(edges.iter().any(|edge| {
-                edge["from"] == "note:ADR-0001" && edge["kind"] == kind && edge["to"] == target
+                edge["from"] == "note:DEC-20260510-local-cli-vault-architecture"
+                    && edge["kind"] == kind
+                    && edge["to"] == target
             }));
         }
     }
@@ -192,8 +199,8 @@ See [[lib.rs]], [[match:ADR-0001/no-block-on]], and [[helper.rs#help]].
     fn every_registered_policy_failure_blocks_state() {
         let root = policy_vault("criv-state-policy-failures");
         std::fs::write(
-            root.join("docs/adr/0001-no-println.md"),
-            POLICY_ADR.replace(
+            root.join("docs/decisions/20260725-no-println.md"),
+            POLICY_DECISION.replace(
                 "      pattern: \"println!($$$ARGS)\"",
                 "      rule: \"not: [valid\"\n    - id: no-body\n      language: rust",
             ),
@@ -214,7 +221,7 @@ See [[lib.rs]], [[match:ADR-0001/no-block-on]], and [[helper.rs#help]].
     fn disabled_source_index_writes_empty_source_state() {
         let root = unique_temp_dir("criv-disabled-source-state");
         std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::create_dir_all(root.join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         std::fs::write(
             root.join("criv.toml"),
             r#"
@@ -245,15 +252,15 @@ source = false
     #[test]
     fn state_publishes_verified_documentation_assets() {
         let root = unique_temp_dir("criv-documentation-asset-state");
-        std::fs::create_dir_all(root.join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         let contents = b"\x89PNG\r\n\x1a\npreview";
-        std::fs::write(root.join("docs/adr/diagram.png"), contents).unwrap();
+        std::fs::write(root.join("docs/decisions/diagram.png"), contents).unwrap();
 
         let vault = load(&root).unwrap();
         let state = build(&vault).unwrap();
         let json = serde_json::to_value(&state.wire).unwrap();
 
-        assert_eq!(json["asset-index"][0]["path"], "docs/adr/diagram.png");
+        assert_eq!(json["asset-index"][0]["path"], "docs/decisions/diagram.png");
         assert_eq!(json["asset-index"][0]["mime"], "image/png");
         assert_eq!(json["asset-index"][0]["bytes"], contents.len());
         assert_eq!(json["asset-index"][0]["hash"].as_str().unwrap().len(), 64);
@@ -523,7 +530,7 @@ roots = ["src"]
     fn serialized_state_matches_the_v1_contract_fixture() {
         let root = unique_temp_dir("criv-state-contract-fixture");
         std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::create_dir_all(root.join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         std::fs::write(
             root.join("criv.toml"),
             r#"
@@ -534,9 +541,9 @@ roots = ["src"]
         .unwrap();
         std::fs::write(root.join("src/lib.rs"), "fn run() {}\n").unwrap();
         std::fs::write(
-            root.join("docs/adr/0001-entrypoint.md"),
+            root.join("docs/decisions/20261117-entrypoint.md"),
             r#"---
-id: ADR-0001
+id: DEC-20261117-entrypoint
 kind: decision
 title: Entrypoint
 status: accepted
@@ -554,9 +561,9 @@ policy:
         )
         .unwrap();
         std::fs::write(
-            root.join("docs/adr/0002-draft-entrypoint.md"),
+            root.join("docs/decisions/20261117-draft-entrypoint.md"),
             r#"---
-id: ADR-0002
+id: DEC-20261117-draft-entrypoint
 kind: decision
 title: Draft Entrypoint
 status: draft
@@ -582,16 +589,16 @@ policy:
         assert_eq!(actual, expected);
         assert_eq!(
             actual["registered-patterns"],
-            serde_json::json!(["ADR-0001/entrypoint"])
+            serde_json::json!(["DEC-20261117-entrypoint/entrypoint"])
         );
         assert!(
             actual["patterns"]
-                .get("ADR-0002/draft-entrypoint")
+                .get("DEC-20261117-draft-entrypoint/draft-entrypoint")
                 .is_none()
         );
         assert_eq!(
             publish(&vault).unwrap().0,
-            "5daebfeb1e0852bba748b8e225dab7469e53f98d3103e242ba0c3bffbbbb199a"
+            "336b9dd3aa0d261e3503f9e91a5acc25fe6806f42ad28aa2d0349c9fc653dae6"
         );
     }
 
@@ -612,8 +619,8 @@ policy:
         assert!(!outside.path().join("state.json").exists());
     }
 
-    const POLICY_ADR: &str = r#"---
-id: ADR-0001
+    const POLICY_DECISION: &str = r#"---
+id: DEC-20260725-no-println
 kind: decision
 title: No Println
 status: accepted
@@ -643,11 +650,11 @@ Decision.
 Consequences.
 "#;
 
-    const PATTERN_ID: &str = "ADR-0001/no-println";
-    const DRAFT_PATTERN_ID: &str = "ADR-0002/no-debug";
-    const FUNCTION_PATTERN_ID: &str = "ADR-0002/function";
-    const FUNCTION_POLICY_ADR: &str = r#"---
-id: ADR-0002
+    const PATTERN_ID: &str = "DEC-20260725-no-println/no-println";
+    const DRAFT_PATTERN_ID: &str = "DEC-20260802-no-debug/no-debug";
+    const FUNCTION_PATTERN_ID: &str = "DEC-20260725-functions-require-review/function";
+    const FUNCTION_POLICY_DECISION: &str = r#"---
+id: DEC-20260725-functions-require-review
 kind: decision
 title: Functions Require Review
 status: accepted
@@ -676,8 +683,8 @@ Decision.
 Consequences.
 "#;
 
-    const DRAFT_POLICY_ADR: &str = r#"---
-id: ADR-0002
+    const DRAFT_POLICY_DECISION: &str = r#"---
+id: DEC-20260802-no-debug
 kind: decision
 title: No Debug
 status: draft
@@ -709,13 +716,17 @@ Consequences.
     fn policy_vault(prefix: &str) -> TempRoot {
         let root = unique_temp_dir(prefix);
         std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::create_dir_all(root.join("docs/adr")).unwrap();
+        std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         std::fs::write(
             root.join("criv.toml"),
-            "[vault]\ndocs = \"docs\"\nadr = \"adr\"\n\n[source]\nroots = [\"src\"]\n",
+            "[vault]\ndocs = \"docs\"\ndecisions = \"decisions\"\n\n[source]\nroots = [\"src\"]\n",
         )
         .unwrap();
-        std::fs::write(root.join("docs/adr/0001-no-println.md"), POLICY_ADR).unwrap();
+        std::fs::write(
+            root.join("docs/decisions/20260725-no-println.md"),
+            POLICY_DECISION,
+        )
+        .unwrap();
         std::fs::write(
             root.join("src/alpha.rs"),
             "fn alpha() {\n    println!(\"alpha\");\n}\n",
@@ -782,11 +793,11 @@ Consequences.
     }
 
     #[test]
-    fn state_batches_overlapping_adr_policies() {
+    fn state_batches_overlapping_decision_policies() {
         let root = policy_vault("criv-state-batched-policies");
         std::fs::write(
-            root.join("docs/adr/0002-functions-require-review.md"),
-            FUNCTION_POLICY_ADR,
+            root.join("docs/decisions/20260725-functions-require-review.md"),
+            FUNCTION_POLICY_DECISION,
         )
         .unwrap();
         let vault = load(&root).unwrap();
@@ -796,7 +807,7 @@ Consequences.
         assert_eq!(
             work::count(Work::AstParse),
             2,
-            "each eligible source file is parsed once for both overlapping ADR policies"
+            "each eligible source file is parsed once for both overlapping decision policies"
         );
         assert_eq!(matched_files(&state).len(), 2);
         assert_eq!(
@@ -812,16 +823,16 @@ Consequences.
         let (_, before) = publish(&vault).unwrap();
         assert!(before.wire.patterns.contains_key(PATTERN_ID));
 
-        let successor = root.join("docs/adr/0002-successor.md");
+        let successor = root.join("docs/decisions/20260803-retire-the-old-policy.md");
         std::fs::write(
             &successor,
             r#"---
-id: ADR-0002
+id: DEC-20260803-retire-the-old-policy
 kind: decision
 title: Retire the old policy
 status: accepted
 supersedes:
-  - ADR-0001
+  - DEC-20260725-no-println
 governs:
   - src/**
 ---
@@ -845,8 +856,8 @@ governs:
     #[test]
     fn incremental_policy_promotion_scans_every_governed_source() {
         let root = policy_vault("criv-policy-promotion");
-        let policy_path = root.join("docs/adr/0002-no-debug.md");
-        std::fs::write(&policy_path, DRAFT_POLICY_ADR).unwrap();
+        let policy_path = root.join("docs/decisions/20260802-no-debug.md");
+        std::fs::write(&policy_path, DRAFT_POLICY_DECISION).unwrap();
 
         let vault = load(&root).unwrap();
         let (_, before) = publish(&vault).unwrap();
@@ -854,7 +865,7 @@ governs:
 
         std::fs::write(
             &policy_path,
-            DRAFT_POLICY_ADR.replace("status: draft", "status: accepted"),
+            DRAFT_POLICY_DECISION.replace("status: draft", "status: accepted"),
         )
         .unwrap();
         let vault = load(&root).unwrap();
@@ -873,15 +884,15 @@ governs:
     #[test]
     fn incremental_policy_demotion_removes_registration_and_cached_matches() {
         let root = policy_vault("criv-policy-demotion");
-        let policy_path = root.join("docs/adr/0002-no-debug.md");
-        let accepted = DRAFT_POLICY_ADR.replace("status: draft", "status: accepted");
+        let policy_path = root.join("docs/decisions/20260802-no-debug.md");
+        let accepted = DRAFT_POLICY_DECISION.replace("status: draft", "status: accepted");
         std::fs::write(&policy_path, &accepted).unwrap();
 
         let vault = load(&root).unwrap();
         let (_, before) = publish(&vault).unwrap();
         assert!(before.wire.patterns.contains_key(DRAFT_PATTERN_ID));
 
-        std::fs::write(&policy_path, DRAFT_POLICY_ADR).unwrap();
+        std::fs::write(&policy_path, DRAFT_POLICY_DECISION).unwrap();
         let vault = load(&root).unwrap();
         let (_, after) = publish_incremental(&vault, Some(&before)).unwrap();
 

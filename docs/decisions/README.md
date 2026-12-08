@@ -1,0 +1,214 @@
+---
+id: DEC-README
+kind: doc
+title: Decisions
+tags: [criv]
+---
+
+# Decisions
+
+Accepted decisions live in this directory as notes named `YYYYMMDD-slug.md`
+with the id `DEC-YYYYMMDD-slug`: the UTC creation date and the slug of its
+title. Create a new draft with `criv decision new "<title>"`, per
+[[20261208-transform-criv-from-adr-to-generic-decision-records|DEC-20261208-transform-criv-from-adr-to-generic-decision-records]].
+
+## Index
+
+- [[20260510-local-cli-vault-architecture|DEC-20260510-local-cli-vault-architecture]] - Local CLI vault architecture
+- [[20260510-docs-and-adrs-form-the-governance-graph|DEC-20260510-docs-and-adrs-form-the-governance-graph]] - Docs and ADRs form the governance graph
+- [[20260512-adopt-proven-foundation-crates|DEC-20260512-adopt-proven-foundation-crates]] - Adopt proven foundation crates
+- [[20260512-tree-sitter-source-graph|DEC-20260512-tree-sitter-source-graph]] - Tree-sitter source graph
+- [[20260512-ast-grep-policy-search-and-enforcement|DEC-20260512-ast-grep-policy-search-and-enforcement]] - ast-grep policy search and enforcement
+- [[20260513-fff-source-index-and-incremental-watch|DEC-20260513-fff-source-index-and-incremental-watch]] - fff source index and incremental watch
+- [[20260512-content-addressed-state-and-diffing|DEC-20260512-content-addressed-state-and-diffing]] - Content-addressed state and diffing
+- [[20260513-optional-semantic-note-search|DEC-20260513-optional-semantic-note-search]] - Optional semantic note search
+- [[20260513-obsidian-plugin-as-state-consumer|DEC-20260513-obsidian-plugin-as-state-consumer]] - Obsidian plugin as state consumer
+- [[20260513-criv-init-installs-agent-runtime-skills|DEC-20260513-criv-init-installs-agent-runtime-skills]] - `criv init` installs agent runtime skills
+- [[20260513-embed-runtime-skill-templates-as-assets|DEC-20260513-embed-runtime-skill-templates-as-assets]] - Embed runtime skill templates as assets
+- [[20260513-adr-immutability-enforcement|DEC-20260513-adr-immutability-enforcement]] - ADR immutability enforcement
+- [[20260514-mise-managed-hk-hook-toolchain|DEC-20260514-mise-managed-hk-hook-toolchain]] - Mise managed hk hook toolchain
+- [[20260514-tag-triggered-release-binary-workflow|DEC-20260514-tag-triggered-release-binary-workflow]] - Tag triggered release binary workflow
+- [[20260515-size-optimized-release-profile|DEC-20260515-size-optimized-release-profile]] - Size optimized release profile
+- [[20260515-conventional-commit-semver-release-automation|DEC-20260515-conventional-commit-semver-release-automation]] - Conventional commit SemVer release automation
+- [[20260515-deprecate-intel-macos-release-archives|DEC-20260515-deprecate-intel-macos-release-archives]] - Deprecate Intel macOS release archives
+- [[20260515-offline-zizmor-actions-security-check|DEC-20260515-offline-zizmor-actions-security-check]] - Offline zizmor Actions security check
+- [[20260609-export-usage-cli-spec-and-help|DEC-20260609-export-usage-cli-spec-and-help]] - Export Usage CLI spec and help
+- [[20260613-portable-note-wikilinks|DEC-20260613-portable-note-wikilinks]] - Portable note wikilinks
+- [[20260613-audit-remediation-boundaries|DEC-20260613-audit-remediation-boundaries]] - Audit remediation boundaries
+- [[20260616-hosted-ci-entry-point|DEC-20260616-hosted-ci-entry-point]] - Hosted CI entry point
+- [[20260616-do-not-track-generated-plugin-bundles|DEC-20260616-do-not-track-generated-plugin-bundles]] - Do not track generated plugin bundles
+- [[20260616-oxlint-only-javascript-typescript-enforcement|DEC-20260616-oxlint-only-javascript-typescript-enforcement]] - Oxlint only JavaScript TypeScript enforcement
+- [[20260616-init-ships-plugin-source-not-generated-bundle|DEC-20260616-init-ships-plugin-source-not-generated-bundle]] - Init ships plugin source not generated bundle
+- [[20260618-mermaid-c4-diagrams-as-vault-content|DEC-20260618-mermaid-c4-diagrams-as-vault-content]] - Mermaid C4 diagrams as vault content
+- [[20260618-c4-diagram-fenced-block-extraction-scope|DEC-20260618-c4-diagram-fenced-block-extraction-scope]] - C4 diagram fenced block extraction scope
+- [[20260618-c4-standard-alignment-for-mermaid-diagrams|DEC-20260618-c4-standard-alignment-for-mermaid-diagrams]] - C4 standard alignment for Mermaid diagrams
+- [[20260619-generated-c4-code-architecture|DEC-20260619-generated-c4-code-architecture]] - Generated C4 Code architecture
+- [[20260619-dot-for-generated-code-architecture|DEC-20260619-dot-for-generated-code-architecture]] - DOT for generated Code architecture
+- [[20260619-text-first-c4-architecture-formats|DEC-20260619-text-first-c4-architecture-formats]] - Text first C4 architecture formats
+- [[20260619-c4-files-as-architecture-artifacts|DEC-20260619-c4-files-as-architecture-artifacts]] - .c4 files as architecture artifacts
+- [[20260621-typed-wikilink-source-references|DEC-20260621-typed-wikilink-source-references]] - Typed Wikilink source references
+- [[20260621-ast-aware-source-selectors|DEC-20260621-ast-aware-source-selectors]] - AST-aware source selectors
+- [[20260624-vs-code-compatible-companion-extension|DEC-20260624-vs-code-compatible-companion-extension]] - VS Code-compatible companion extension
+- [[20260625-vs-code-extension-test-stack|DEC-20260625-vs-code-extension-test-stack]] - VS Code extension test stack
+- [[20260625-vs-code-json-diagnostics-in-hooks|DEC-20260625-vs-code-json-diagnostics-in-hooks]] - VS Code JSON diagnostics in hooks
+- [[20260626-adr-policy-rule-generation|DEC-20260626-adr-policy-rule-generation]] - ADR Policy Rule Generation
+- [[20260626-inline-adr-policy-rules|DEC-20260626-inline-adr-policy-rules]] - Inline ADR Policy Rules
+- [[20260626-inline-only-adr-policy-rules|DEC-20260626-inline-only-adr-policy-rules]] - Inline Only ADR Policy Rules
+- [[20260628-adr-owned-policy-patterns|DEC-20260628-adr-owned-policy-patterns]] - ADR-Owned Policy Patterns
+- [[20260723-shared-source-index-lifecycle|DEC-20260723-shared-source-index-lifecycle]] - Shared Source Index Lifecycle
+- [[20260723-hawk-visibility-analysis|DEC-20260723-hawk-visibility-analysis]] - Hawk visibility analysis
+- [[20260725-vault-write-confinement|DEC-20260725-vault-write-confinement]] - Vault write confinement
+- [[20260725-note-line-identity-in-generated-state|DEC-20260725-note-line-identity-in-generated-state]] - Note line identity in generated state
+- [[20260730-no-native-linting-in-criv-enforce|DEC-20260730-no-native-linting-in-criv-enforce]] - No native linting in criv enforce
+- [[20260730-semantic-note-search-stays-source-only|DEC-20260730-semantic-note-search-stays-source-only]] - Semantic note search stays source only
+- [[20260730-2026-07-25-audit-findings-not-actioned|DEC-20260730-2026-07-25-audit-findings-not-actioned]] - 2026-07-25 audit findings not actioned
+- [[20260730-checks-defined-in-hk-not-mise|DEC-20260730-checks-defined-in-hk-not-mise]] - Checks defined in hk, not mise
+- [[20260730-repeated-wikilinks-are-not-a-defect|DEC-20260730-repeated-wikilinks-are-not-a-defect]] - Repeated Wikilinks are not a defect
+- [[20260730-refresh-generated-agent-skills-explicitly|DEC-20260730-refresh-generated-agent-skills-explicitly]] - Refresh generated agent skills explicitly
+- [[20260731-harden-generated-skill-refresh|DEC-20260731-harden-generated-skill-refresh]] - Harden generated skill refresh
+- [[20260731-claude-skills-is-a-link-not-a-copy|DEC-20260731-claude-skills-is-a-link-not-a-copy]] - Claude skills is a link
+- [[20260731-criv-does-not-install-git-hooks|DEC-20260731-criv-does-not-install-git-hooks]] - criv does not install Git hooks
+- [[20260801-dependency-auditing-in-hk-checks|DEC-20260801-dependency-auditing-in-hk-checks]] - Dependency auditing in hk checks
+- [[20260802-adr-policy-patterns-are-the-only-registered-patterns|DEC-20260802-adr-policy-patterns-are-the-only-registered-patterns]] - ADR policy patterns are the only registered patterns
+- [[20260802-branch-local-adr-publication-and-reconciliation|DEC-20260802-branch-local-adr-publication-and-reconciliation]] - Branch-local ADR publication and reconciliation
+- [[20260802-embedded-git-repository-access|DEC-20260802-embedded-git-repository-access]] - Embedded Git repository access
+- [[20260802-accepted-only-adr-policy-state|DEC-20260802-accepted-only-adr-policy-state]] - Accepted only ADR policy state
+- [[20260803-parallel-hosted-validation-and-lean-local-hooks|DEC-20260803-parallel-hosted-validation-and-lean-local-hooks]] - Parallel hosted validation and lean local hooks
+- [[20260803-hook-owned-local-validation-and-direct-ci-profile|DEC-20260803-hook-owned-local-validation-and-direct-ci-profile]] - Hook-owned local validation and direct CI profile
+- [[20260803-canonical-generated-criv-configuration|DEC-20260803-canonical-generated-criv-configuration]] - Canonical generated criv configuration
+- [[20260803-adr-reconciliation-owns-its-commit|DEC-20260803-adr-reconciliation-owns-its-commit]] - ADR reconciliation owns its commit
+- [[20260803-typed-query-subcommands|DEC-20260803-typed-query-subcommands]] - Typed query subcommands
+- [[20260803-shared-compiled-policy-scan-plans|DEC-20260803-shared-compiled-policy-scan-plans]] - Shared compiled policy scan plans
+- [[20260803-capability-directed-wikilink-and-query-resolution|DEC-20260803-capability-directed-wikilink-and-query-resolution]] - Capability-directed Wikilink and query resolution
+- [[20260803-staged-changes-are-a-partial-check-scope|DEC-20260803-staged-changes-are-a-partial-check-scope]] - Staged changes are a partial check scope
+- [[20260803-bounded-local-snapshot-lifecycle|DEC-20260803-bounded-local-snapshot-lifecycle]] - Bounded local snapshot lifecycle
+- [[20260803-repeatable-two-tier-performance-evidence|DEC-20260803-repeatable-two-tier-performance-evidence]] - Repeatable two tier performance evidence
+- [[20260803-publish-push-performance-evidence-as-git-notes|DEC-20260803-publish-push-performance-evidence-as-git-notes]] - Publish push performance evidence as Git notes
+- [[20260803-make-wasm-editor-projections-canonical|DEC-20260803-make-wasm-editor-projections-canonical]] - Make Wasm editor projections canonical
+- [[20260803-keep-performance-observation-outside-core|DEC-20260803-keep-performance-observation-outside-core]] - Keep performance observation outside core
+- [[20260803-effective-adr-governance-and-source-reconciliation|DEC-20260803-effective-adr-governance-and-source-reconciliation]] - Effective ADR governance and source reconciliation
+- [[20260803-likec4-as-the-architecture-source-and-renderer|DEC-20260803-likec4-as-the-architecture-source-and-renderer]] - LikeC4 as the architecture source and renderer
+- [[20260804-likec4-preview-as-the-default-c4-editor|DEC-20260804-likec4-preview-as-the-default-c4-editor]] - LikeC4 preview as the default C4 editor
+- [[20260804-focused-likec4-workspace-navigation|DEC-20260804-focused-likec4-workspace-navigation]] - Focused LikeC4 workspace navigation
+- [[20260804-c4-standard-alignment-for-the-likec4-workspace|DEC-20260804-c4-standard-alignment-for-the-likec4-workspace]] - C4 standard alignment for the LikeC4 workspace
+- [[20260804-the-editor-follows-preview-navigation|DEC-20260804-the-editor-follows-preview-navigation]] - The editor follows preview navigation
+- [[20260804-no-fallback-view-in-the-c4-preview|DEC-20260804-no-fallback-view-in-the-c4-preview]] - No fallback view in the C4 preview
+- [[20260804-co-locate-primary-likec4-views-with-their-models|DEC-20260804-co-locate-primary-likec4-views-with-their-models]] - Co-locate primary LikeC4 views with their models
+- [[20260806-require-material-state-store-performance-gains|DEC-20260806-require-material-state-store-performance-gains]] - Require material State store performance gains
+- [[20260806-no-standalone-search-command|DEC-20260806-no-standalone-search-command]] - No standalone search command
+- [[20260806-own-one-loaded-state-revision-per-editor-workspace|DEC-20260806-own-one-loaded-state-revision-per-editor-workspace]] - Own one loaded State revision per editor workspace
+- [[20260807-require-windows-hosted-validation|DEC-20260807-require-windows-hosted-validation]] - Require Windows hosted validation
+- [[20260807-local-only-optional-editor-viewer|DEC-20260807-local-only-optional-editor-viewer]] - Keep the optional editor viewer local
+- [[20260808-bundle-one-editor-viewer-with-criv|DEC-20260808-bundle-one-editor-viewer-with-criv]] - Bundle one editor viewer with criv
+- [[20260808-keep-editor-setup-out-of-init|DEC-20260808-keep-editor-setup-out-of-init]] - Keep editor setup out of init
+- [[20260808-share-the-state-wire-document|DEC-20260808-share-the-state-wire-document]] - Share the State wire document
+- [[20260808-reconcile-effective-query-and-likec4-contracts|DEC-20260808-reconcile-effective-query-and-likec4-contracts]] - Reconcile effective query and LikeC4 contracts
+- [[20260808-enforce-runtime-boundary-decisions|DEC-20260808-enforce-runtime-boundary-decisions]] - Enforce runtime boundary decisions
+- [[20260808-enforce-editor-adapter-boundaries|DEC-20260808-enforce-editor-adapter-boundaries]] - Enforce editor adapter boundaries
+- [[20260811-transactional-live-watch-generations|DEC-20260811-transactional-live-watch-generations]] - Transactional live watch generations
+- [[20260811-recoverable-state-publication-transactions|DEC-20260811-recoverable-state-publication-transactions]] - Recoverable State publication transactions
+- [[20260811-automatic-recoverable-state-publication|DEC-20260811-automatic-recoverable-state-publication]] - Automatic recoverable State publication
+- [[20260811-operating-system-watch-session-lock|DEC-20260811-operating-system-watch-session-lock]] - Operating-system watch session lock
+- [[20260811-enforce-editor-preview-revision-lifecycle|DEC-20260811-enforce-editor-preview-revision-lifecycle]] - Enforce editor preview revision lifecycle
+- [[20260812-explicit-source-target-lookup-results|DEC-20260812-explicit-source-target-lookup-results]] - Explicit source target lookup results
+- [[20260812-own-the-latest-vs-code-check-result|DEC-20260812-own-the-latest-vs-code-check-result]] - Own the latest VS Code check result
+- [[20260812-enforce-the-shared-likec4-and-wasm-adapter-boundary|DEC-20260812-enforce-the-shared-likec4-and-wasm-adapter-boundary]] - Enforce the shared LikeC4 and Wasm adapter boundary
+- [[20260812-agent-authored-language-independent-c4-architecture|DEC-20260812-agent-authored-language-independent-c4-architecture]] - Agent-authored language-independent C4 architecture
+- [[20260812-one-reconciliation-transaction-owner|DEC-20260812-one-reconciliation-transaction-owner]] - One reconciliation transaction owner
+- [[20260812-request-local-query-reverse-indexes|DEC-20260812-request-local-query-reverse-indexes]] - Request local query reverse indexes
+- [[20260813-required-repository-self-governance|DEC-20260813-required-repository-self-governance]] - Required repository self governance
+- [[20260813-split-the-obsidian-host-by-lifecycle-owner|DEC-20260813-split-the-obsidian-host-by-lifecycle-owner]] - Split the Obsidian host by lifecycle owner
+- [[20260813-use-owner-scoped-rust-module-layout|DEC-20260813-use-owner-scoped-rust-module-layout]] - Use owner-scoped Rust module layout
+- [[20260813-enforce-current-runtime-module-paths|DEC-20260813-enforce-current-runtime-module-paths]] - Enforce current runtime module paths
+- [[20260813-group-obsidian-host-files-by-owner-scope|DEC-20260813-group-obsidian-host-files-by-owner-scope]] - Group Obsidian host files by owner scope
+- [[20260813-bounded-hosted-rust-compilation|DEC-20260813-bounded-hosted-rust-compilation]] - Bounded hosted Rust compilation
+- [[20260813-drop-removed-architecture-configuration-compatibility|DEC-20260813-drop-removed-architecture-configuration-compatibility]] - Drop removed architecture configuration compatibility
+- [[20260813-enforce-runtime-paths-without-architecture-compatibility|DEC-20260813-enforce-runtime-paths-without-architecture-compatibility]] - Enforce runtime paths without architecture compatibility
+- [[20260814-file-discovery-compatibility-contract|DEC-20260814-file-discovery-compatibility-contract]] - File discovery compatibility contract
+- [[20260816-direct-ignore-file-discovery|DEC-20260816-direct-ignore-file-discovery]] - Direct ignore file discovery
+- [[20260816-enforce-runtime-paths-after-file-discovery-replacement|DEC-20260816-enforce-runtime-paths-after-file-discovery-replacement]] - Enforce runtime paths after file discovery replacement
+- [[20260816-reconcile-file-discovery-source-scopes|DEC-20260816-reconcile-file-discovery-source-scopes]] - Reconcile file discovery source scopes
+- [[20260816-build-source-catalog-and-graph-from-one-read|DEC-20260816-build-source-catalog-and-graph-from-one-read]] - Build Source catalog and graph from one read
+- [[20260817-run-release-acceptance-on-the-controlled-local-computer|DEC-20260817-run-release-acceptance-on-the-controlled-local-computer]] - Run release acceptance on the controlled local computer
+- [[20260817-hosted-automatic-release-acceptance|DEC-20260817-hosted-automatic-release-acceptance]] - Hosted automatic release acceptance
+- [[20260818-bound-hosted-source-release-scaling|DEC-20260818-bound-hosted-source-release-scaling]] - Bound hosted Source release scaling
+- [[20260818-first-class-elixir-language-support|DEC-20260818-first-class-elixir-language-support]] - First class Elixir language support
+- [[20260818-reset-the-release-baseline-for-default-elixir-support|DEC-20260818-reset-the-release-baseline-for-default-elixir-support]] - Reset the release baseline for default Elixir support
+- [[20260820-separate-performance-evidence-from-automatic-release|DEC-20260820-separate-performance-evidence-from-automatic-release]] - Separate performance evidence from automatic release
+- [[20260820-use-byte-spans-and-lsp-diagnostic-ranges|DEC-20260820-use-byte-spans-and-lsp-diagnostic-ranges]] - Use byte spans and LSP diagnostic ranges
+- [[20260820-own-reconciliation-under-the-adr-module|DEC-20260820-own-reconciliation-under-the-adr-module]] - Own reconciliation under the ADR module
+- [[20260820-own-c4-implementations-under-the-c4-module|DEC-20260820-own-c4-implementations-under-the-c4-module]] - Own C4 implementations under the C4 module
+- [[20260820-own-installation-implementations-under-the-install-module|DEC-20260820-own-installation-implementations-under-the-install-module]] - Own installation implementations under the Install module
+- [[20260821-own-one-source-state-per-refresh|DEC-20260821-own-one-source-state-per-refresh]] - Own one Source state per refresh
+- [[20260821-own-repository-files-behind-one-interface|DEC-20260821-own-repository-files-behind-one-interface]] - Own repository files behind one interface
+- [[20260821-enforce-runtime-paths-through-repository-files|DEC-20260821-enforce-runtime-paths-through-repository-files]] - Enforce runtime paths through Repository Files
+- [[20260821-own-elixir-graph-meaning-in-the-elixir-module|DEC-20260821-own-elixir-graph-meaning-in-the-elixir-module]] - Own Elixir graph meaning in the Elixir module
+- [[20260821-share-structured-source-identity-text|DEC-20260821-share-structured-source-identity-text]] - Share structured Source identity text
+- [[20260821-publish-verified-documentation-assets-for-native-previews|DEC-20260821-publish-verified-documentation-assets-for-native-previews]] - Publish verified documentation assets for native previews
+- [[20260821-use-aqua-with-a-mise-alias-and-github-fallback|DEC-20260821-use-aqua-with-a-mise-alias-and-github-fallback]] - Use aqua with a mise alias and GitHub fallback
+- [[20260821-use-exact-lowercase-documentation-asset-extensions|DEC-20260821-use-exact-lowercase-documentation-asset-extensions]] - Use exact lowercase documentation asset extensions
+- [[20260823-parse-the-cli-with-usage|DEC-20260823-parse-the-cli-with-usage]] - Parse the CLI with Usage
+- [[20260823-answer-agents-with-codes-fixes-and-next-commands|DEC-20260823-answer-agents-with-codes-fixes-and-next-commands]] - Answer agents with codes, fixes, and next commands
+- [[20260823-give-util-one-concern|DEC-20260823-give-util-one-concern]] - Retire the util module
+- [[20260823-link-creation-guard-follows-the-helper|DEC-20260823-link-creation-guard-follows-the-helper]] - Link creation guard follows the helper
+- [[20260823-confine-repository-reads|DEC-20260823-confine-repository-reads]] - Confine repository reads
+- [[20260823-name-the-glob-module-for-what-it-holds|DEC-20260823-name-the-glob-module-for-what-it-holds]] - Name the glob module for what it holds
+- [[20260905-own-the-complete-adr-change-decision|DEC-20260905-own-the-complete-adr-change-decision]] - Own the complete ADR change decision
+- [[20260905-own-ordinary-refresh-checks-in-the-watch-generation|DEC-20260905-own-ordinary-refresh-checks-in-the-watch-generation]] - Own ordinary refresh checks in the Watch generation
+- [[20260907-use-mbx-for-local-cargo-caching|DEC-20260907-use-mbx-for-local-cargo-caching]] - Use mbx for local Cargo caching
+- [[20260925-lint-docs-prose-with-vale|DEC-20260925-lint-docs-prose-with-vale]] - Lint docs prose with Vale
+- [[20261007-apply-strict-lints-across-the-workspace|DEC-20261007-apply-strict-lints-across-the-workspace]] - Apply strict lints across the workspace
+- [[20261007-gate-rust-dependencies-with-cargo-deny|DEC-20261007-gate-rust-dependencies-with-cargo-deny]] - Gate Rust dependencies with cargo-deny
+- [[20261007-type-diagnostic-codes-graph-kinds-and-hash-inputs|DEC-20261007-type-diagnostic-codes-graph-kinds-and-hash-inputs]] - Type diagnostic codes, graph kinds, and hash inputs
+- [[20261030-validate-likec4-capabilities-not-runtime-versions|DEC-20261030-validate-likec4-capabilities-not-runtime-versions]] - Validate LikeC4 capabilities, not runtime versions
+- [[20261030-separate-markdown-formatting-from-vault-validation|DEC-20261030-separate-markdown-formatting-from-vault-validation]] - Separate Markdown formatting from vault validation
+- [[20261030-retain-recoverable-state-publication-in-standard-form|DEC-20261030-retain-recoverable-state-publication-in-standard-form]] - Retain recoverable State publication in standard form
+- [[20261030-retain-complete-adr-change-ownership-in-standard-form|DEC-20261030-retain-complete-adr-change-ownership-in-standard-form]] - Retain complete ADR change ownership in standard form
+- [[20261030-retain-watch-generation-ownership-in-standard-form|DEC-20261030-retain-watch-generation-ownership-in-standard-form]] - Retain Watch generation ownership in standard form
+- [[20261030-retain-local-cargo-cache-policy-in-standard-form|DEC-20261030-retain-local-cargo-cache-policy-in-standard-form]] - Retain local Cargo cache policy in standard form
+- [[20261030-retain-workspace-lint-policy-in-standard-form|DEC-20261030-retain-workspace-lint-policy-in-standard-form]] - Retain workspace lint policy in standard form
+- [[20261031-cache-hosted-toolchains-with-mise-and-compiler-results-with-mbx|DEC-20261031-cache-hosted-toolchains-with-mise-and-compiler-results-with-mbx]] - Cache hosted toolchains with mise and compiler results with mbx
+- [[20261031-remove-likec4-from-criv|DEC-20261031-remove-likec4-from-criv]] - Remove LikeC4 from criv
+- [[20261105-run-rust-tests-with-cargo-nextest|DEC-20261105-run-rust-tests-with-cargo-nextest]] - Run Rust tests with cargo-nextest
+- [[20261105-give-each-note-notation-one-owner|DEC-20261105-give-each-note-notation-one-owner]] - Give each note notation one owner
+- [[20261105-derive-configuration-defaults-from-one-type|DEC-20261105-derive-configuration-defaults-from-one-type]] - Derive configuration defaults from one type
+- [[20261106-own-the-published-state-grammar-in-the-wire-crate|DEC-20261106-own-the-published-state-grammar-in-the-wire-crate]] - Own the published State grammar in the wire crate
+- [[20261106-describe-source-languages-in-one-table|DEC-20261106-describe-source-languages-in-one-table]] - Describe Source languages in one table
+- [[20261106-keep-the-vault-model-deep-and-state-fingerprints-in-state|DEC-20261106-keep-the-vault-model-deep-and-state-fingerprints-in-state]] - Keep the vault model deep and State fingerprints in State
+- [[20261106-separate-the-adr-gate-from-one-reconcile-transaction|DEC-20261106-separate-the-adr-gate-from-one-reconcile-transaction]] - Separate the ADR gate from one reconcile transaction
+- [[20261106-type-git-revisions-on-one-opened-repository|DEC-20261106-type-git-revisions-on-one-opened-repository]] - Type Git revisions on one opened repository
+- [[20261106-define-repository-files-without-a-forwarding-layer|DEC-20261106-define-repository-files-without-a-forwarding-layer]] - Define repository files without a forwarding layer
+- [[20261106-own-refresh-inside-the-watch-generation|DEC-20261106-own-refresh-inside-the-watch-generation]] - Own refresh inside the watch generation
+- [[20261106-publish-state-without-a-staging-copy|DEC-20261106-publish-state-without-a-staging-copy]] - Publish State without a staging copy
+- [[20261106-keep-state-hashing-inside-state|DEC-20261106-keep-state-hashing-inside-state]] - Keep State hashing inside State
+- [[20261106-load-query-data-per-command|DEC-20261106-load-query-data-per-command]] - Load query data per command
+- [[20261106-share-editor-state-behaviour-and-embed-the-wasm-runtime|DEC-20261106-share-editor-state-behaviour-and-embed-the-wasm-runtime]] - Share editor State behaviour and embed the Wasm runtime
+- [[20261106-retain-state-wire-and-elixir-rules-after-the-editor-state-move|DEC-20261106-retain-state-wire-and-elixir-rules-after-the-editor-state-move]] - Retain State wire and Elixir rules after the editor-state move
+- [[20261106-retain-the-obsidian-owner-layout-with-typescript-tests|DEC-20261106-retain-the-obsidian-owner-layout-with-typescript-tests]] - Retain the Obsidian owner layout with TypeScript tests
+- [[20261106-observe-discovery-through-a-feature-gated-selection-api|DEC-20261106-observe-discovery-through-a-feature-gated-selection-api]] - Observe discovery through a feature-gated selection API
+- [[20261106-guard-runtime-boundaries-with-tree-wide-policies|DEC-20261106-guard-runtime-boundaries-with-tree-wide-policies]] - Guard runtime boundaries with tree-wide policies
+- [[20261106-declare-the-command-tree-and-shipped-skills-once|DEC-20261106-declare-the-command-tree-and-shipped-skills-once]] - Declare the command tree and shipped skills once
+- [[20261106-guard-runtime-boundaries-over-the-whole-source-tree|DEC-20261106-guard-runtime-boundaries-over-the-whole-source-tree]] - Guard runtime boundaries over the whole source tree
+- [[20261106-register-policy-patterns-once-in-the-vault|DEC-20261106-register-policy-patterns-once-in-the-vault]] - Register policy patterns once in the vault
+- [[20261106-keep-configuration-as-normalized-data|DEC-20261106-keep-configuration-as-normalized-data]] - Keep configuration as normalized data
+- [[20261106-report-every-enforcement-failure-in-one-report|DEC-20261106-report-every-enforcement-failure-in-one-report]] - Report every enforcement failure in one report
+- [[20261106-keep-installation-safe-without-caller-checks|DEC-20261106-keep-installation-safe-without-caller-checks]] - Keep installation safe without caller checks
+- [[20261106-record-prior-snapshot-hashes-in-the-publication-transaction|DEC-20261106-record-prior-snapshot-hashes-in-the-publication-transaction]] - Record prior snapshot hashes in the publication transaction
+- [[20261106-derive-source-graph-indexes-from-its-files|DEC-20261106-derive-source-graph-indexes-from-its-files]] - Derive Source graph indexes from its files
+- [[20261106-give-each-query-reverse-index-scope-its-own-type|DEC-20261106-give-each-query-reverse-index-scope-its-own-type]] - Give each query reverse index scope its own type
+- [[20261106-vs-code-unit-tests-by-feature-directory|DEC-20261106-vs-code-unit-tests-by-feature-directory]] - VS Code unit tests by feature directory
+- [[20261106-keep-each-source-file-with-its-fingerprint-and-parent-links|DEC-20261106-keep-each-source-file-with-its-fingerprint-and-parent-links]] - Keep each Source file with its fingerprint and parent links
+- [[20261106-judge-docs-watch-events-by-the-vault-prune-rules|DEC-20261106-judge-docs-watch-events-by-the-vault-prune-rules]] - Judge docs watch events by the vault prune rules
+- [[20261106-give-every-import-node-the-directive-id-form|DEC-20261106-give-every-import-node-the-directive-id-form]] - Give every import node the directive id form
+- [[20261106-retain-explicit-source-lookup-results-after-the-editor-state-move|DEC-20261106-retain-explicit-source-lookup-results-after-the-editor-state-move]] - Retain explicit source lookup results after the editor-state move
+- [[20261106-follow-the-cli-source-wikilink-rule-in-editors|DEC-20261106-follow-the-cli-source-wikilink-rule-in-editors]] - Follow the CLI source Wikilink rule in editors
+- [[20261106-check-editor-companions-through-shared-scripts-and-fixtures|DEC-20261106-check-editor-companions-through-shared-scripts-and-fixtures]] - Check editor companions through shared scripts and fixtures
+- [[20261106-fallow-dead-code-and-duplication-analysis-for-typescript|DEC-20261106-fallow-dead-code-and-duplication-analysis-for-typescript]] - Fallow dead-code and duplication analysis for TypeScript
+- [[20261109-bump-the-major-version-for-every-breaking-change|DEC-20261109-bump-the-major-version-for-every-breaking-change]] - Bump the major version for every breaking change
+- [[20261115-limit-document-processing-to-the-decision-folder|DEC-20261115-limit-document-processing-to-the-decision-folder]] - Limit document processing to the decision folder
+- [[20261117-date-and-slug-decision-identifiers|DEC-20261117-date-and-slug-decision-identifiers]] - Date and Slug Decision Identifiers
+- [[20261122-cache-hosted-tools-without-a-compiler-cache|DEC-20261122-cache-hosted-tools-without-a-compiler-cache]] - Cache hosted tools without a compiler cache
+- [[20261122-remove-the-performance-tooling|DEC-20261122-remove-the-performance-tooling]] - Remove the performance tooling
+- [[20261122-stop-a-workflow-run-at-its-first-failure|DEC-20261122-stop-a-workflow-run-at-its-first-failure]] - Stop a workflow run at its first failure
+- [[20261122-use-thin-lto-for-the-windows-release-binary|DEC-20261122-use-thin-lto-for-the-windows-release-binary]] - Use thin LTO for the Windows release binary
+- [[20261208-transform-criv-from-adr-to-generic-decision-records|DEC-20261208-transform-criv-from-adr-to-generic-decision-records]] - Transform criv from ADR to generic decision records

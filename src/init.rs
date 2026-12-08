@@ -43,12 +43,15 @@ pub fn run(root: &Path, options: &InitOptions) -> Result<()> {
     } else {
         let scope = files.write_scope(Path::new("."))?;
         let config = Config::load_from(&files)?;
-        scope.create_dir(Path::new(&config.adr_root()))?;
+        scope.create_dir(Path::new(&config.decisions_root()))?;
         scope.create_dir(Path::new(layout::SNAPSHOTS))?;
         for (path, contents) in [
             (CONFIG_FILE.to_owned(), templates::DEFAULT_CONFIG.to_owned()),
             (layout::STATE.to_owned(), templates::default_state()?),
-            (config.adr_index_path(), templates::adr_readme()?),
+            (
+                config.decisions_index_path(),
+                templates::decisions_readme()?,
+            ),
         ] {
             if scope.write_new(Path::new(&path), &contents)? {
                 written.created.push(path);

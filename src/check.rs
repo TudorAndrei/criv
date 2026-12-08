@@ -9,7 +9,7 @@ use usage_rs::{Args as UsageArgs, ValueEnum};
 use crate::config::{CONFIG_FILE, Config};
 use crate::diagnostic::{self, Diagnostic, DiagnosticCode, LspRange, Severity, SourceLocation};
 use crate::git::{ChangeStatus, ChangedSet};
-use crate::identity::{AdrId, slug};
+use crate::identity::{DecisionId, slug};
 use crate::markdown::LinkTarget;
 use crate::policy_scan::PolicyScanPlan;
 use crate::repository::RepositoryFiles;
@@ -150,11 +150,11 @@ fn validate_changed(files: &RepositoryFiles) -> Result<Vec<Diagnostic>> {
 /// change can alter what a full check finds beyond its own paths: a deletion
 /// or rename, a decision, or the configuration.
 pub fn changed_scope(changes: &ChangedSet, config: &Config) -> Option<BTreeSet<String>> {
-    (!changed_scope_requires_full_check(changes, &config.adr_prefix()))
+    (!changed_scope_requires_full_check(changes, &config.decisions_prefix()))
         .then(|| changes.affected_paths())
 }
 
-fn changed_scope_requires_full_check(changes: &ChangedSet, adr_prefix: &str) -> bool {
+fn changed_scope_requires_full_check(changes: &ChangedSet, decisions_prefix: &str) -> bool {
     changes.entries.iter().any(|entry| {
         matches!(
             entry.status,
@@ -164,7 +164,7 @@ fn changed_scope_requires_full_check(changes: &ChangedSet, adr_prefix: &str) -> 
             entry.previous_path.as_ref().unwrap_or(&entry.path),
         ]
         .into_iter()
-        .any(|path| path == CONFIG_FILE || path.starts_with(adr_prefix))
+        .any(|path| path == CONFIG_FILE || path.starts_with(decisions_prefix))
     })
 }
 
@@ -272,12 +272,12 @@ fn validate_note_local(vault: &Vault, note: &Note, diagnostics: &mut Vec<Diagnos
 
     if note.kind() == NoteKind::Decision {
         validate_decision_note(vault, note, diagnostics);
-    } else if vault.config().is_adr_path(note.rel_path()) {
+    } else if vault.config().is_decision_path(note.rel_path()) {
         diagnostics.push(Diagnostic::error(
-            DiagnosticCode::AdrDirNonDecision,
+            DiagnosticCode::DecisionDirNonDecision,
             note.rel_path(),
             None,
-            "ADR directory may contain only `kind: decision` notes plus README.md",
+            "decision directory may contain only `kind: decision` notes plus README.md",
         ));
     }
 
@@ -286,32 +286,31 @@ fn validate_note_local(vault: &Vault, note: &Note, diagnostics: &mut Vec<Diagnos
 }
 
 fn validate_decision_note(vault: &Vault, note: &Note, diagnostics: &mut Vec<Diagnostic>) {
-    let adr_id = note.id().and_then(AdrId::parse);
+    let decision_id = note.id().and_then(DecisionId::parse);
     let title_slug = note.title().map(slug);
-    match adr_id {
+    match decision_id {
         None => diagnostics.push(Diagnostic::error(
-            DiagnosticCode::InvalidAdrId,
+            DiagnosticCode::InvalidDecisionId,
             note.rel_path(),
             None,
-            "decision id must match ADR-YYYYMMDD-kebab-case-title, or ADR-NNNN for a published legacy ADR",
+            "decision id must match DEC-YYYYMMDD-kebab-case-title",
         )),
-        Some(AdrId::Dated { date, slug }) => {
+        Some(DecisionId { date, slug }) => {
             if let Some(title_slug) = title_slug.as_deref().filter(|title| *title != slug) {
                 diagnostics.push(Diagnostic::error(
-                    DiagnosticCode::InvalidAdrId,
+                    DiagnosticCode::InvalidDecisionId,
                     note.rel_path(),
                     None,
                     format!(
-                        "decision id must end with the title slug, as in `ADR-{date}-{title_slug}`"
+                        "decision id must end with the title slug, as in `DEC-{date}-{title_slug}`"
                     ),
                 ));
             }
         }
-        Some(AdrId::Legacy(_)) => {}
     }
 
     let config = vault.config();
-    if !note.rel_path().starts_with(&config.adr_prefix()) {
+    if !note.rel_path().starts_with(&config.decisions_prefix()) {
         diagnostics.push(Diagnostic::error(
             DiagnosticCode::DecisionLocation,
             note.rel_path(),
@@ -319,27 +318,27 @@ fn validate_decision_note(vault: &Vault, note: &Note, diagnostics: &mut Vec<Diag
             format!(
                 "decision notes must live under {}/{}",
                 config.docs_dir(),
-                config.adr_dir()
+                config.decisions_dir()
             ),
         ));
     }
 
     let title_slug = title_slug.unwrap_or_default();
-    if let Some(adr_id) = adr_id
+    if let Some(decision_id) = decision_id
         && !title_slug.is_empty()
         && !note
             .path()
             .file_stem()
             .and_then(|stem| stem.to_str())
-            .is_some_and(|stem| adr_id.names_file(stem))
+            .is_some_and(|stem| decision_id.names_file(stem))
     {
         diagnostics.push(Diagnostic::error(
-            DiagnosticCode::AdrFilename,
+            DiagnosticCode::DecisionFilename,
             note.rel_path(),
             None,
             format!(
-                "ADR filename must be the id without `ADR-`: YYYYMMDD-kebab-case-title.md, or NNNN-kebab-case-title.md for a legacy ADR, as in `{}`",
-                adr_id.filename(&title_slug)
+                "decision filename must be the id without `DEC-`: YYYYMMDD-kebab-case-title.md, as in `{}`",
+                decision_id.filename()
             ),
         ));
     }
@@ -420,10 +419,21 @@ fn validate_targets(vault: &Vault, note: &Note, diagnostics: &mut Vec<Diagnostic
 }
 
 fn unresolved_governs(vault: &Vault, note: &Note) -> Vec<Diagnostic> {
-    let governs = note.effective_governs();
+    let governs = note.governs();
+    if governs.is_empty() {
+        if note.kind() == NoteKind::Decision && !note.policy_patterns().is_empty() {
+            return vec![Diagnostic::error(
+                DiagnosticCode::MissingPolicyGoverns,
+                note.rel_path(),
+                None,
+                "decision declares `policy.patterns` without a `governs:` scope",
+            )];
+        }
+        return Vec::new();
+    }
     governs
         .iter()
-        .zip(vault.source_files_per_glob(&governs))
+        .zip(vault.source_files_per_glob(governs))
         .filter_map(|(governs, selection)| match selection {
             Ok(files) if files.is_empty() => Some(Diagnostic::error(
                 DiagnosticCode::UnresolvedGoverns,
@@ -453,7 +463,7 @@ pub fn validate_for_publication(vault: &Vault) -> Result<Validation> {
     let blockers = publication_blocking_diagnostics(vault);
     if !blockers.is_empty() {
         return Err(CrivError::new(format!(
-            "state publication blocked by unresolved effective ADR governance:\n{}",
+            "state publication blocked by unresolved effective decision governance:\n{}",
             blockers
                 .iter()
                 .map(Diagnostic::describe)
@@ -928,12 +938,12 @@ mod tests {
     fn a_supersession_cycle_is_reported() {
         let (_root, vault) = decisions_vault(&[
             (
-                "0001-a.md",
-                &decision("ADR-0001", "supersedes: [ADR-0002]", ""),
+                "20261117-a.md",
+                &decision("DEC-20261117-a", "supersedes: [DEC-20261117-b]", ""),
             ),
             (
-                "0002-b.md",
-                &decision("ADR-0002", "supersedes: [ADR-0001]", ""),
+                "20261117-b.md",
+                &decision("DEC-20261117-b", "supersedes: [DEC-20261117-a]", ""),
             ),
         ]);
 
@@ -946,13 +956,13 @@ mod tests {
     }
 
     #[test]
-    fn supersedes_does_not_require_old_adr_backlink() {
-        let old = decision("ADR-0001", "", "");
+    fn supersedes_does_not_require_old_decision_backlink() {
+        let old = decision("DEC-20261117-old", "", "");
         let (_root, vault) = decisions_vault(&[
-            ("0001-old.md", &old),
+            ("20261117-old.md", &old),
             (
-                "0002-new.md",
-                &decision("ADR-0002", "supersedes: [ADR-0001]", ""),
+                "20261117-new.md",
+                &decision("DEC-20261117-new", "supersedes: [DEC-20261117-old]", ""),
             ),
         ]);
 
@@ -962,8 +972,12 @@ mod tests {
                 .all(|diag| diag.code() != DiagnosticCode::InconsistentSupersession)
         );
         let (_root, vault) = decisions_vault(&[(
-            "0001-old.md",
-            &decision("ADR-0001", "superseded_by: [ADR-0003]", ""),
+            "20261117-old.md",
+            &decision(
+                "DEC-20261117-old",
+                "superseded_by: [DEC-20261117-missing]",
+                "",
+            ),
         )]);
         assert!(
             validate(&vault)
@@ -976,10 +990,17 @@ mod tests {
     fn metadata_only_note_links_are_non_portable() {
         let (_root, vault) = decisions_vault(&[
             (
-                "0001-local-cli-vault-architecture.md",
-                &decision("ADR-0001", "", ""),
+                "20261117-local-cli-vault-architecture.md",
+                &decision("DEC-20261117-local-cli-vault-architecture", "", ""),
             ),
-            ("0002-context.md", &decision("ADR-0002", "", "[[ADR-0001]]")),
+            (
+                "20261117-context.md",
+                &decision(
+                    "DEC-20261117-context",
+                    "",
+                    "[[DEC-20261117-local-cli-vault-architecture]]",
+                ),
+            ),
         ]);
 
         assert!(
@@ -993,15 +1014,15 @@ mod tests {
     fn file_backed_note_links_are_portable() {
         let (_root, vault) = decisions_vault(&[
             (
-                "0001-local-cli-vault-architecture.md",
-                &decision("ADR-0001", "", ""),
+                "20261117-local-cli-vault-architecture.md",
+                &decision("DEC-20261117-local-cli-vault-architecture", "", ""),
             ),
             (
-                "0002-context.md",
+                "20261117-context.md",
                 &decision(
-                    "ADR-0002",
+                    "DEC-20261117-context",
                     "",
-                    "[[0001-local-cli-vault-architecture|ADR-0001]]",
+                    "[[20261117-local-cli-vault-architecture|DEC-20261117-local-cli-vault-architecture]]",
                 ),
             ),
         ]);
@@ -1124,8 +1145,10 @@ mod tests {
 
     #[test]
     fn invalid_frontmatter_is_the_only_metadata_diagnostic_of_its_note() {
-        let (_root, vault) =
-            decisions_vault(&[("0001-broken.md", "---\nid: [unclosed\n---\n\n# Broken\n")]);
+        let (_root, vault) = decisions_vault(&[(
+            "20261117-broken.md",
+            "---\nid: [unclosed\n---\n\n# Broken\n",
+        )]);
 
         let codes = validate(&vault)
             .iter()
@@ -1137,10 +1160,10 @@ mod tests {
 
     #[test]
     fn pattern_id_collisions_are_reported_across_notes_only() {
-        let policy = "policy:\n  patterns:\n    - id: same\n      language: rust\n      pattern: \"fn $NAME() {}\"\n    - id: same\n      language: rust\n      pattern: \"fn $NAME() {}\"";
+        let policy = "governs:\n  - \"**\"\npolicy:\n  patterns:\n    - id: same\n      language: rust\n      pattern: \"fn $NAME() {}\"\n    - id: same\n      language: rust\n      pattern: \"fn $NAME() {}\"";
         let (_root, vault) = decisions_vault(&[
-            ("0001-a.md", &decision("ADR-0001", policy, "")),
-            ("0001-b.md", &decision("ADR-0001", policy, "")),
+            ("20261117-a.md", &decision("DEC-20261117-a", policy, "")),
+            ("20261117-b.md", &decision("DEC-20261117-a", policy, "")),
         ]);
 
         let collisions = validate(&vault)
@@ -1149,16 +1172,23 @@ mod tests {
             .map(|diag| (diag.path().to_string(), diag.message().to_string()))
             .collect::<Vec<_>>();
 
-        let message = "pattern id `ADR-0001/same` is declared in multiple notes: docs/adr/0001-a.md, docs/adr/0001-b.md";
+        let message = "pattern id `DEC-20261117-a/same` is declared in multiple notes: docs/decisions/20261117-a.md, docs/decisions/20261117-b.md";
         assert_eq!(
             collisions,
             [
-                ("docs/adr/0001-a.md".to_string(), message.to_string()),
-                ("docs/adr/0001-b.md".to_string(), message.to_string()),
+                (
+                    "docs/decisions/20261117-a.md".to_string(),
+                    message.to_string()
+                ),
+                (
+                    "docs/decisions/20261117-b.md".to_string(),
+                    message.to_string()
+                ),
             ]
         );
 
-        let (_root, vault) = decisions_vault(&[("0001-a.md", &decision("ADR-0001", policy, ""))]);
+        let (_root, vault) =
+            decisions_vault(&[("20261117-a.md", &decision("DEC-20261117-a", policy, ""))]);
         assert!(
             validate(&vault)
                 .iter()
@@ -1167,16 +1197,43 @@ mod tests {
     }
 
     #[test]
+    fn policy_patterns_require_explicit_governs_while_non_code_decisions_do_not() {
+        let temp = tempfile::TempDir::new().unwrap();
+        let root = temp.path();
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
+        fs::write(root.join("criv.toml"), "[source]\nroots = [\"src\"]\n").unwrap();
+        fs::write(root.join("src/main.rs"), "fn run() {}\n").unwrap();
+        fs::write(
+            root.join("docs/decisions/20261117-process-choice.md"),
+            "---\nid: DEC-20261117-process-choice\nkind: decision\ntitle: Process choice\nstatus: accepted\ndate: 2026-11-17\n---\n\n# Process choice\n\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
+        )
+        .unwrap();
+        let vault = load(root);
+        assert!(validate(&vault).is_empty());
+        assert!(vault.governed_files(&vault.notes()[0]).is_empty());
+
+        fs::write(
+            root.join("docs/decisions/20261117-unscoped-policy.md"),
+            "---\nid: DEC-20261117-unscoped-policy\nkind: decision\ntitle: Unscoped policy\nstatus: accepted\ndate: 2026-11-17\npolicy:\n  patterns:\n    - id: no-println\n      language: rust\n      pattern: \"println!($$$ARGS)\"\n---\n\n# Unscoped policy\n\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n",
+        )
+        .unwrap();
+        let vault = load(root);
+        let codes: Vec<_> = validate(&vault).iter().map(Diagnostic::code).collect();
+        assert_eq!(codes, [DiagnosticCode::MissingPolicyGoverns]);
+    }
+
+    #[test]
     fn an_invalid_governs_glob_is_reported_as_invalid_not_unmatched() {
         let temp = tempfile::TempDir::new().unwrap();
         let root = temp.path();
         fs::create_dir_all(root.join("src")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(root.join("criv.toml"), "[source]\nroots = [\"src\"]\n").unwrap();
         fs::write(root.join("src/main.rs"), "fn run() {}\n").unwrap();
         fs::write(
-            root.join("docs/adr/0001-invalid-glob.md"),
-            "---\nid: ADR-0001\nkind: decision\ntitle: Invalid Glob\nstatus: accepted\ngoverns:\n  - \"src/[\"\n---\n\n# Invalid Glob\n",
+            root.join("docs/decisions/20261117-invalid-glob.md"),
+            "---\nid: DEC-20261117-invalid-glob\nkind: decision\ntitle: Invalid Glob\nstatus: accepted\ngoverns:\n  - \"src/[\"\n---\n\n# Invalid Glob\n",
         )
         .unwrap();
 
@@ -1190,11 +1247,11 @@ mod tests {
     }
 
     #[test]
-    fn historical_accepted_adrs_do_not_require_current_source_bindings() {
+    fn historical_accepted_decisions_do_not_require_current_source_bindings() {
         let temp = tempfile::TempDir::new().unwrap();
         let root = temp.path();
         fs::create_dir_all(root.join("src")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(
             root.join("criv.toml"),
             r#"[source]
@@ -1204,9 +1261,9 @@ roots = ["src"]
         .unwrap();
         fs::write(root.join("src/current.rs"), "fn current() {}\n").unwrap();
         fs::write(
-            root.join("docs/adr/0001-old.md"),
+            root.join("docs/decisions/20261117-old.md"),
             r#"---
-id: ADR-0001
+id: DEC-20261117-old
 kind: decision
 title: Old
 status: accepted
@@ -1224,14 +1281,14 @@ targets:
         )
         .unwrap();
         fs::write(
-            root.join("docs/adr/0002-successor.md"),
+            root.join("docs/decisions/20261118-successor.md"),
             r#"---
-id: ADR-0002
+id: DEC-20261118-successor
 kind: decision
 title: Successor
 status: accepted
 supersedes:
-  - ADR-0001
+  - DEC-20261117-old
 governs:
   - src/current.rs
 ---
@@ -1257,7 +1314,7 @@ governs:
         let temp = tempfile::TempDir::new().unwrap();
         let root = temp.path();
         fs::create_dir_all(root.join("src")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(
             root.join("criv.toml"),
             r#"[source]
@@ -1267,9 +1324,9 @@ roots = ["src"]
         .unwrap();
         fs::write(root.join("src/current.rs"), "fn current() {}\n").unwrap();
         fs::write(
-            root.join("docs/adr/0001-old.md"),
+            root.join("docs/decisions/20261117-old.md"),
             r#"---
-id: ADR-0001
+id: DEC-20261117-old
 kind: decision
 title: Old
 status: accepted
@@ -1282,14 +1339,14 @@ governs:
         )
         .unwrap();
         fs::write(
-            root.join("docs/adr/0002-successor.md"),
+            root.join("docs/decisions/20261118-draft-successor.md"),
             r#"---
-id: ADR-0002
+id: DEC-20261118-draft-successor
 kind: decision
 title: Draft successor
 status: draft
 supersedes:
-  - ADR-0001
+  - DEC-20261117-old
 governs:
   - src/current.rs
 ---
@@ -1304,7 +1361,7 @@ governs:
 
         assert_eq!(blockers.len(), 1);
         assert_eq!(blockers[0].code(), DiagnosticCode::UnresolvedGoverns);
-        assert_eq!(blockers[0].path(), "docs/adr/0001-old.md");
+        assert_eq!(blockers[0].path(), "docs/decisions/20261117-old.md");
     }
 
     #[test]
@@ -1351,12 +1408,13 @@ governs:
         format!("---\nid: {id}\nkind: decision\nstatus: draft\n{frontmatter}\n---\n\n{body}\n")
     }
 
-    /// A documents-only vault with each `(file name, contents)` under `docs/adr`.
+    /// A documents-only vault with each `(file name, contents)` under
+    /// `docs/decisions`.
     fn decisions_vault(notes: &[(&str, &str)]) -> (tempfile::TempDir, Vault) {
         let root = tempfile::TempDir::new().unwrap();
-        fs::create_dir_all(root.path().join("docs/adr")).unwrap();
+        fs::create_dir_all(root.path().join("docs/decisions")).unwrap();
         for (name, contents) in notes {
-            fs::write(root.path().join("docs/adr").join(name), contents).unwrap();
+            fs::write(root.path().join("docs/decisions").join(name), contents).unwrap();
         }
         let vault = Vault::load(
             &RepositoryFiles::open(root.path()).unwrap(),
@@ -1373,7 +1431,7 @@ governs:
         let temp = tempfile::TempDir::new().unwrap();
         let root = temp.path();
         fs::create_dir_all(root.join("src")).unwrap();
-        fs::create_dir_all(root.join("docs/adr")).unwrap();
+        fs::create_dir_all(root.join("docs/decisions")).unwrap();
         fs::write(
             root.join("criv.toml"),
             r#"
@@ -1400,7 +1458,7 @@ roots = ["src"]
             )
         };
         fs::write(
-            root.join("docs/adr/README.md"),
+            root.join("docs/decisions/README.md"),
             format!(
                 r#"---
 id: source-note

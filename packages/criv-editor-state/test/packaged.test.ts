@@ -41,7 +41,7 @@ test("loads State through the Wasm runtime embedded in a bundle outside the pack
 
   assert.equal(projections.summary.node_count, 6);
   assert.equal("state" in projections, false);
-  assert.deepEqual(projections.registeredPatterns, ["ADR-0001/entrypoint"]);
+  assert.deepEqual(projections.registeredPatterns, ["DEC-20261117-entrypoint/entrypoint"]);
   assert.deepEqual(
     projections.sources.map((source) => source.path),
     ["src/lib.rs"],

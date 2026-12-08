@@ -13,8 +13,8 @@ use crate::{CrivError, Result};
 /// The repository-relative path of the vault configuration.
 pub const CONFIG_FILE: &str = "criv.toml";
 
-/// The file name of the decision index in the ADR directory.
-const ADR_INDEX: &str = "README.md";
+/// The file name of the decision index in the decision directory.
+const DECISION_INDEX: &str = "README.md";
 
 /// Open a repository that holds a vault, which is one with a [`CONFIG_FILE`].
 pub fn open_vault(root: &Path) -> Result<RepositoryFiles> {
@@ -38,7 +38,7 @@ pub fn open_vault(root: &Path) -> Result<RepositoryFiles> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     docs_dir: String,
-    adr_dir: String,
+    decisions_dir: String,
     source_roots: Vec<String>,
     source_exclude: Vec<String>,
     source_index: bool,
@@ -78,7 +78,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             docs_dir: "docs".into(),
-            adr_dir: "adr".into(),
+            decisions_dir: "decisions".into(),
             source_roots: vec!["src".into(), "lib".into()],
             source_exclude: vec!["**/target/**".into(), "**/node_modules/**".into()],
             source_index: true,
@@ -122,8 +122,8 @@ impl Config {
         &self.docs_dir
     }
 
-    pub(crate) fn adr_dir(&self) -> &str {
-        &self.adr_dir
+    pub(crate) fn decisions_dir(&self) -> &str {
+        &self.decisions_dir
     }
 
     /// The Source roots, each `/`-separated below the root, or `.`.
@@ -151,11 +151,87 @@ impl Config {
         &self.import_policies
     }
 
-    pub(crate) fn adr_path(&self, root: &Path) -> PathBuf {
-        root.join(self.adr_root())
+    pub(crate) fn decisions_path(&self, root: &Path) -> PathBuf {
+        root.join(self.decisions_root())
     }
 
     /// The repository-relative directory criv reads for decision records.
+    pub(crate) fn decisions_root(&self) -> String {
+        let prefix = self.decisions_prefix();
+        let path = prefix.trim_end_matches('/');
+        if path.is_empty() {
+            ".".into()
+        } else {
+            path.into()
+        }
+    }
+
+    /// The repository-relative decision directory with a trailing `/`, as Git
+    /// and vault paths spell it. A `.` directory adds no segment.
+    pub(crate) fn decisions_prefix(&self) -> String {
+        join_prefix(&self.docs_dir, &self.decisions_dir)
+    }
+
+    /// The decision index note in the decision directory.
+    pub(crate) fn decisions_index_path(&self) -> String {
+        format!("{}{DECISION_INDEX}", self.decisions_prefix())
+    }
+
+    /// Whether `other` places decisions in the same directory.
+    pub(crate) fn same_decision_scope(&self, other: &Self) -> bool {
+        self.docs_dir == other.docs_dir && self.decisions_dir == other.decisions_dir
+    }
+
+    /// A decision file: Markdown in the decision directory, other than its
+    /// index.
+    pub(crate) fn is_decision_path(&self, path: &str) -> bool {
+        is_markdown_in_prefix(path, &self.decisions_prefix())
+    }
+}
+
+/// Vault directories from a legacy `criv.toml` that still sets `vault.adr`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LegacyVaultConfig {
+    docs_dir: String,
+    adr_dir: String,
+}
+
+impl LegacyVaultConfig {
+    /// Parse a legacy `criv.toml` when it sets `vault.adr` (without
+    /// `vault.decisions`), returning `Ok(None)` when `vault.adr` is absent.
+    pub(crate) fn parse(contents: &str) -> Result<Option<Self>> {
+        let raw: RawConfig = toml::from_str(contents)
+            .map_err(|err| CrivError::new(format!("failed to parse {CONFIG_FILE}: {err}")))?;
+        let Some(adr) = raw.vault.adr else {
+            return Ok(None);
+        };
+        if raw.vault.decisions.is_some() {
+            return Err(CrivError::new(format!(
+                "{CONFIG_FILE} sets both `vault.adr` and `vault.decisions`; remove `vault.adr`"
+            )));
+        }
+        let adr_str = adr
+            .as_str()
+            .ok_or_else(|| CrivError::new(format!("{CONFIG_FILE} `vault.adr` must be a string")))?;
+        let defaults = Config::default();
+        Ok(Some(Self {
+            docs_dir: relative_path("vault.docs", &raw.vault.docs.unwrap_or(defaults.docs_dir))?,
+            adr_dir: relative_path("vault.adr", adr_str)?,
+        }))
+    }
+
+    pub(crate) fn docs_dir(&self) -> &str {
+        &self.docs_dir
+    }
+
+    pub(crate) fn adr_dir(&self) -> &str {
+        &self.adr_dir
+    }
+
+    pub(crate) fn adr_prefix(&self) -> String {
+        join_prefix(&self.docs_dir, &self.adr_dir)
+    }
+
     pub(crate) fn adr_root(&self) -> String {
         let prefix = self.adr_prefix();
         let path = prefix.trim_end_matches('/');
@@ -166,38 +242,28 @@ impl Config {
         }
     }
 
-    /// The repository-relative ADR directory with a trailing `/`, as Git and
-    /// vault paths spell it. A `.` directory adds no segment.
-    pub(crate) fn adr_prefix(&self) -> String {
-        let mut prefix = String::new();
-        for segment in [&self.docs_dir, &self.adr_dir] {
-            if segment != "." {
-                prefix.push_str(segment);
-                prefix.push('/');
-            }
-        }
-        prefix
-    }
-
-    /// The decision index note in the ADR directory.
-    pub(crate) fn adr_index_path(&self) -> String {
-        format!("{}{ADR_INDEX}", self.adr_prefix())
-    }
-
-    /// Whether `other` places decisions in the same directory.
-    pub(crate) fn same_decision_scope(&self, other: &Self) -> bool {
-        self.docs_dir == other.docs_dir && self.adr_dir == other.adr_dir
-    }
-
-    /// A decision file: Markdown in the ADR directory, other than its index.
     pub(crate) fn is_adr_path(&self, path: &str) -> bool {
-        let prefix = self.adr_prefix();
-        path.strip_prefix(&prefix)
-            .is_some_and(|name| name != ADR_INDEX)
-            && Path::new(path)
-                .extension()
-                .is_some_and(|extension| extension == "md")
+        is_markdown_in_prefix(path, &self.adr_prefix())
     }
+}
+
+fn join_prefix(docs_dir: &str, decisions_dir: &str) -> String {
+    let mut prefix = String::new();
+    for segment in [docs_dir, decisions_dir] {
+        if segment != "." {
+            prefix.push_str(segment);
+            prefix.push('/');
+        }
+    }
+    prefix
+}
+
+fn is_markdown_in_prefix(path: &str, prefix: &str) -> bool {
+    path.strip_prefix(prefix)
+        .is_some_and(|name| name != DECISION_INDEX)
+        && Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension == "md")
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -215,9 +281,14 @@ impl RawConfig {
     fn into_config(self) -> Result<Config> {
         let defaults = Config::default();
         let docs_dir = relative_path("vault.docs", &self.vault.docs.unwrap_or(defaults.docs_dir))?;
+        if self.vault.adr.is_some() {
+            return Err(CrivError::new(format!(
+                "{CONFIG_FILE} `vault.adr` is no longer supported; rename it to `vault.decisions` or run `criv migrate`",
+            )));
+        }
         if !self.patterns.is_empty() {
             return Err(CrivError::new(format!(
-                "{CONFIG_FILE} [patterns.*] is no longer supported; move persistent patterns into an ADR policy.patterns entry and use its <ADR-ID>/local-id",
+                "{CONFIG_FILE} [patterns.*] is no longer supported; move persistent patterns into a decision policy.patterns entry and use its <DEC-ID>/local-id",
             )));
         }
         let source_roots = self
@@ -229,7 +300,10 @@ impl RawConfig {
             .collect::<Result<Vec<_>>>()?;
         Ok(Config {
             docs_dir,
-            adr_dir: relative_path("vault.adr", &self.vault.adr.unwrap_or(defaults.adr_dir))?,
+            decisions_dir: relative_path(
+                "vault.decisions",
+                &self.vault.decisions.unwrap_or(defaults.decisions_dir),
+            )?,
             source_roots,
             source_exclude: self.source.exclude.unwrap_or(defaults.source_exclude),
             source_index: self.index.source.unwrap_or(defaults.source_index),
@@ -280,7 +354,8 @@ fn relative_path(field: &str, value: &str) -> Result<String> {
 #[derive(Debug, Default, Deserialize)]
 struct RawVault {
     docs: Option<String>,
-    adr: Option<String>,
+    decisions: Option<String>,
+    adr: Option<toml::Value>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -326,7 +401,7 @@ mod tests {
 
         let Config {
             docs_dir: _,
-            adr_dir: _,
+            decisions_dir: _,
             source_roots: _,
             source_exclude: _,
             source_index: _,
@@ -337,7 +412,7 @@ mod tests {
         } = Config::default();
         let keys = [
             "vault.docs",
-            "vault.adr",
+            "vault.decisions",
             "source.roots",
             "source.exclude",
             "index.source",
@@ -360,12 +435,22 @@ mod tests {
     #[test]
     fn parses_optional_contents_with_load_defaults_and_normalization() {
         assert_eq!(Config::parse(None).unwrap().docs_dir, "docs");
+        assert_eq!(Config::parse(None).unwrap().decisions_dir, "decisions");
         let config = Config::parse(Some(
-            "[vault]\ndocs = \"./notes\"\nadr = \"./decisions\"\n# comment\n",
+            "[vault]\ndocs = \"./notes\"\ndecisions = \"./records\"\n# comment\n",
         ))
         .unwrap();
         assert_eq!(config.docs_dir, "notes");
-        assert_eq!(config.adr_dir, "decisions");
+        assert_eq!(config.decisions_dir, "records");
+    }
+
+    #[test]
+    fn rejects_legacy_vault_adr_key_with_migration_guidance() {
+        let error = Config::parse(Some("[vault]\ndocs = \"docs\"\nadr = \"adr\"\n")).unwrap_err();
+        let message = error.to_string();
+        assert!(message.contains("vault.adr"), "{message}");
+        assert!(message.contains("vault.decisions"), "{message}");
+        assert!(message.contains("criv migrate"), "{message}");
     }
 
     #[test]
@@ -414,12 +499,12 @@ deny = ["crate::db"]
     }
 
     #[test]
-    fn adr_prefix_omits_root_directory_segments() {
+    fn decisions_prefix_omits_root_directory_segments() {
         let config = Config::parse(Some("[vault]\ndocs = \".\"\n")).unwrap();
 
-        assert_eq!(config.adr_prefix(), "adr/");
-        assert!(config.is_adr_path("adr/0001-choice.md"));
-        assert!(!config.is_adr_path("adr/README.md"));
+        assert_eq!(config.decisions_prefix(), "decisions/");
+        assert!(config.is_decision_path("decisions/20261117-choice.md"));
+        assert!(!config.is_decision_path("decisions/README.md"));
     }
 
     /// ADR-0021: unknown TOML keys are ignored.
@@ -486,8 +571,8 @@ pattern = "println!($$$ARGS)"
 
         let message = error.to_string();
         assert!(message.contains("[patterns.*]"));
-        assert!(message.contains("ADR policy.patterns"));
-        assert!(message.contains("<ADR-ID>/local-id"));
+        assert!(message.contains("decision policy.patterns"));
+        assert!(message.contains("<DEC-ID>/local-id"));
     }
 
     #[test]
@@ -496,7 +581,7 @@ pattern = "println!($$$ARGS)"
             r#"
 [vault]
 docs = "./docs"
-adr = "./adr"
+decisions = "./decisions"
 
 [source]
 roots = ["./src", ".github/workflows", "Cargo.toml"]
@@ -505,7 +590,7 @@ roots = ["./src", ".github/workflows", "Cargo.toml"]
         .unwrap();
 
         assert_eq!(config.docs_dir, "docs");
-        assert_eq!(config.adr_dir, "adr");
+        assert_eq!(config.decisions_dir, "decisions");
         assert_eq!(
             config.source_roots,
             vec!["src", ".github/workflows", "Cargo.toml"]

@@ -221,12 +221,12 @@ fn stale_effective_governance_fails_all_check_formats_and_preserves_publication(
     let root = temp.path();
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     fs::write(root.join("src/retired.rs"), "pub fn retired() {}\n").unwrap();
     fs::write(
-        root.join("docs/adr/0999-retired.md"),
+        root.join("docs/decisions/20261117-retired.md"),
         r"---
-id: ADR-0999
+id: DEC-20261117-retired
 kind: decision
 title: Retired
 status: accepted
@@ -282,7 +282,7 @@ governs:
         .assert()
         .failure()
         .stdout(predicate::str::contains(
-            "::error file=docs/adr/0999-retired.md,title=criv unresolved-governs::",
+            "::error file=docs/decisions/20261117-retired.md,title=criv unresolved-governs::",
         ));
     criv(root)
         .args(["watch", "--once"])
@@ -390,7 +390,7 @@ fn check_accepts_valid_crlf_frontmatter() {
     let root = temp.path();
     init(root);
     fs::write(
-        root.join("docs/adr/README.md"),
+        root.join("docs/decisions/README.md"),
         "---\r\nid: crlf\r\nkind: doc\r\ntitle: CRLF note\r\n---\r\n\r\n# CRLF note\r\n",
     )
     .unwrap();
@@ -453,23 +453,23 @@ fn query_subcommands_cover_docs_sources_and_governance() {
         .success()
         .stdout(predicate::str::contains("src/lib.rs#fn:run"));
     criv(root)
-        .args(["query", "targets", "ADR-0002"])
+        .args(["query", "targets", "DEC-20261117-guide"])
         .assert()
         .success()
         .stdout(predicate::str::contains("src/lib.rs"));
     criv(root)
-        .args(["query", "cites", "ADR-0002"])
+        .args(["query", "cites", "DEC-20261117-guide"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("ADR-0001"))
+        .stdout(predicate::str::contains("DEC-20261117-test-decision"))
         .stdout(predicate::str::contains("src/lib.rs"));
     criv(root)
-        .args(["query", "cited-by", "ADR-0001"])
+        .args(["query", "cited-by", "DEC-20261117-test-decision"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("ADR-0002"));
+        .stdout(predicate::str::contains("DEC-20261117-guide"));
     criv(root)
-        .args(["query", "governs", "ADR-0001"])
+        .args(["query", "governs", "DEC-20261117-test-decision"])
         .assert()
         .success()
         .stdout(predicate::str::contains("src/lib.rs"));
@@ -477,18 +477,18 @@ fn query_subcommands_cover_docs_sources_and_governance() {
         .args(["query", "governing", "src/lib.rs#fn:run"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("ADR-0001"));
+        .stdout(predicate::str::contains("DEC-20261117-test-decision"));
     criv(root)
         .args(["query", "references", "src/lib.rs#fn:run"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("ADR-0002"));
+        .stdout(predicate::str::contains("DEC-20261117-guide"));
     criv(root)
         .args(["query", "orphan-docs"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("ADR-README"))
-        .stdout(predicate::str::contains("ADR-0002").not());
+        .stdout(predicate::str::contains("DEC-README"))
+        .stdout(predicate::str::contains("DEC-20261117-guide").not());
 
     let callers = criv(root)
         .args([
@@ -504,7 +504,13 @@ fn query_subcommands_cover_docs_sources_and_governance() {
     assert!(callers.iter().any(|row| row == "src/lib.rs#fn:run"));
 
     let governs = criv(root)
-        .args(["query", "governs", "ADR-0001", "--format", "json"])
+        .args([
+            "query",
+            "governs",
+            "DEC-20261117-test-decision",
+            "--format",
+            "json",
+        ])
         .assert()
         .success();
     let governs: Vec<String> = serde_json::from_slice(&governs.get_output().stdout).unwrap();
@@ -591,7 +597,7 @@ fn elixir_query_kinds_governance_visibility_and_ambiguity_are_exact() {
     let root = temp.path();
     init(root);
     fs::create_dir_all(root.join("lib")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["lib"],
@@ -616,9 +622,9 @@ end
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0998-elixir.md"),
+        root.join("docs/decisions/20261117-elixir-source.md"),
         r"---
-id: ADR-0998
+id: DEC-20261117-elixir-source
 kind: decision
 title: Elixir source
 status: accepted
@@ -657,7 +663,7 @@ governs:
         .args(["query", "governing", "lib/sample.ex#module:Client/fn:run/1"])
         .assert()
         .success()
-        .stdout(predicate::eq("ADR-0998\n"));
+        .stdout(predicate::eq("DEC-20261117-elixir-source\n"));
 
     let ambiguous = criv(root)
         .args([
@@ -691,7 +697,7 @@ fn elixir_acceptance_fixture_covers_the_complete_static_contract() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/elixir/acceptance");
     copy_fixture_tree(&fixture, root);
     // The fixture's legacy-numbered decision is already published.
-    git(root, &["add", "docs/adr"]);
+    git(root, &["add", "docs/decisions"]);
     git(root, &["commit", "-m", "publish Elixir decision"]);
     git(root, &["add", "."]);
     git(root, &["commit", "-m", "add Elixir acceptance fixture"]);
@@ -820,7 +826,7 @@ fn elixir_acceptance_fixture_covers_the_complete_static_contract() {
         ])
         .assert()
         .success()
-        .stdout(predicate::eq("ADR-0001\n"));
+        .stdout(predicate::eq("DEC-20260820-elixir-source-contract\n"));
 
     let attack_surface = criv(root)
         .args(["query", "attack-surface", "--format", "json"])
@@ -863,16 +869,28 @@ fn reverse_queries_keep_exact_public_rows() {
 
     for (args, expected) in [
         (
-            vec!["query", "cited-by", "ADR-0001", "--format", "json"],
-            vec!["ADR-0002"],
+            vec![
+                "query",
+                "cited-by",
+                "DEC-20261117-test-decision",
+                "--format",
+                "json",
+            ],
+            vec!["DEC-20261117-guide"],
         ),
         (
-            vec!["query", "cited-by", "ADR-0002", "--format", "json"],
+            vec![
+                "query",
+                "cited-by",
+                "DEC-20261117-guide",
+                "--format",
+                "json",
+            ],
             vec![],
         ),
         (
             vec!["query", "orphan-docs", "--format", "json"],
-            vec!["ADR-README"],
+            vec!["DEC-README"],
         ),
         (
             vec![
@@ -882,7 +900,7 @@ fn reverse_queries_keep_exact_public_rows() {
                 "--format",
                 "json",
             ],
-            vec!["ADR-0002"],
+            vec!["DEC-20261117-guide"],
         ),
         (
             vec![
@@ -927,7 +945,7 @@ fn snapshot_and_docs_queries_do_not_touch_the_source_graph_cache() {
     fs::write(&config_path, valid_config).unwrap();
 
     let docs_queries = [
-        vec!["query", "cited-by", "ADR-0001"],
+        vec!["query", "cited-by", "DEC-20261117-test-decision"],
         vec!["query", "orphan-docs"],
         vec!["query", "nodes", "--kind", "doc"],
         vec!["query", "nodes", "--kind", "decision"],
@@ -1042,7 +1060,7 @@ fn query_usage_errors_are_reported() {
         .failure()
         .code(2)
         .stderr(predicate::str::contains("invalid value 'invalid'"))
-        .stderr(predicate::str::contains("module, adr"));
+        .stderr(predicate::str::contains("module, decision"));
     criv(root)
         .args(["query", "nodes", "--kind", "invalid"])
         .assert()
@@ -1242,7 +1260,7 @@ fn check_json_output_is_valid_for_special_characters() {
 
     init(root);
     fs::write(
-        root.join("docs/adr/README.md"),
+        root.join("docs/decisions/README.md"),
         r#"---
 id: broken
 kind: doc
@@ -1268,7 +1286,7 @@ file.rs]]
         .find(|diagnostic| diagnostic["code"] == "broken-link")
         .expect("broken-link diagnostic");
     assert_eq!(diagnostic["severity"], "error");
-    assert_eq!(diagnostic["path"], "docs/adr/README.md");
+    assert_eq!(diagnostic["path"], "docs/decisions/README.md");
     assert!(
         diagnostic["message"]
             .as_str()
@@ -1284,7 +1302,7 @@ fn check_github_output_emits_workflow_annotation() {
 
     init(root);
     fs::write(
-        root.join("docs/adr/README.md"),
+        root.join("docs/decisions/README.md"),
         r"---
 id: broken
 kind: doc
@@ -1303,7 +1321,7 @@ Missing [[missing-target]]
         .assert()
         .failure()
         .stdout(
-            "::error file=docs/adr/README.md,line=9,col=9,endLine=9,endColumn=26,title=criv broken-link::wiki-link `[[missing-target]]` does not resolve\n",
+            "::error file=docs/decisions/README.md,line=9,col=9,endLine=9,endColumn=26,title=criv broken-link::wiki-link `[[missing-target]]` does not resolve\n",
         );
 }
 
@@ -1312,7 +1330,7 @@ fn check_owns_document_structure_without_formatting_or_external_tools() {
     let temp = TempDir::new().unwrap();
     let root = temp.path();
     init(root);
-    let path = root.join("docs/adr/README.md");
+    let path = root.join("docs/decisions/README.md");
     fs::write(root.join(".rumdl.toml"), "invalid = [").unwrap();
     fs::write(root.join(".oxfmtrc.json"), "invalid json").unwrap();
     for (title, body, expected_error) in [
@@ -1347,17 +1365,17 @@ fn check_requires_adr_sections_until_an_accepted_successor_preserves_history() {
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").unwrap();
-    let old = root.join("docs/adr/0001-old.md");
-    let original = "---\nid: ADR-0001\nkind: decision\ntitle: Old\nstatus: accepted\n---\n\n# Old\n\nA historical decision.\n";
+    let old = root.join("docs/decisions/20261117-old.md");
+    let original = "---\nid: DEC-20261117-old\nkind: decision\ntitle: Old\nstatus: accepted\n---\n\n# Old\n\nA historical decision.\n";
     fs::write(&old, original).unwrap();
     criv(root)
         .arg("check")
         .assert()
         .failure()
-        .stdout(predicate::str::contains("active ADR requires"));
+        .stdout(predicate::str::contains("active decision requires"));
 
-    let successor = root.join("docs/adr/0002-new.md");
-    let valid = "---\nid: ADR-0002\nkind: decision\ntitle: New\nstatus: accepted\nsupersedes: [ADR-0001]\n---\n\n# New\n\n## Context\n\nHistory.\n\n## Decision\n\nRetain the decision.\n\n## Consequences\n\nStandard structure.\n";
+    let successor = root.join("docs/decisions/20261118-new.md");
+    let valid = "---\nid: DEC-20261118-new\nkind: decision\ntitle: New\nstatus: accepted\nsupersedes: [DEC-20261117-old]\n---\n\n# New\n\n## Context\n\nHistory.\n\n## Decision\n\nRetain the decision.\n\n## Consequences\n\nStandard structure.\n";
     fs::write(&successor, valid).unwrap();
     criv(root).arg("check").assert().success();
     assert_eq!(fs::read_to_string(&old).unwrap(), original);
@@ -1432,7 +1450,7 @@ fn source_fragment_validation_checks_symbols_and_line_links() {
 
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").unwrap();
     write_criv_config(
         root,
@@ -1441,9 +1459,9 @@ fn source_fragment_validation_checks_symbols_and_line_links() {
         true,
     );
     fs::write(
-        root.join("docs/adr/0999-source-fragments.md"),
+        root.join("docs/decisions/20261117-source-fragments.md"),
         r"---
-id: ADR-0999
+id: DEC-20261117-source-fragments
 kind: decision
 title: Source fragments
 status: accepted
@@ -1469,9 +1487,9 @@ Missing [[src/lib.rs#absent]]
         .stdout(predicate::str::contains("src/lib.rs#absent"));
 
     fs::write(
-        root.join("docs/adr/0999-source-fragments.md"),
+        root.join("docs/decisions/20261117-source-fragments.md"),
         r"---
-id: ADR-0999
+id: DEC-20261117-source-fragments
 kind: decision
 title: Source fragments
 status: accepted
@@ -1507,7 +1525,7 @@ fn unresolved_pattern_diagnostic_uses_file_line_number() {
 
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").unwrap();
     write_criv_config(
         root,
@@ -1516,9 +1534,9 @@ fn unresolved_pattern_diagnostic_uses_file_line_number() {
         true,
     );
     fs::write(
-        root.join("docs/adr/0998-pattern-lines.md"),
+        root.join("docs/decisions/20261117-pattern-lines.md"),
         r"---
-id: ADR-0998
+id: DEC-20261117-pattern-lines
 kind: decision
 title: Pattern lines
 status: accepted
@@ -1537,7 +1555,7 @@ targets:
         .assert()
         .failure()
         .stdout(predicate::str::contains(
-            "docs/adr/0998-pattern-lines.md:8:",
+            "docs/decisions/20261117-pattern-lines.md:8:",
         ))
         .stdout(predicate::str::contains(
             "pattern reference `missing/pattern` does not resolve",
@@ -1550,7 +1568,7 @@ fn inline_policy_pattern_definitions_are_validated() {
     let root = temp.path();
 
     init(root);
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["src"],
@@ -1558,9 +1576,9 @@ fn inline_policy_pattern_definitions_are_validated() {
         false,
     );
     fs::write(
-        root.join("docs/adr/0996-inline-policy-validation.md"),
+        root.join("docs/decisions/20261117-inline-policy-validation.md"),
         r#"---
-id: ADR-0996
+id: DEC-20261117-inline-policy-validation
 kind: decision
 title: Inline policy validation
 status: accepted
@@ -1627,7 +1645,7 @@ fn inline_policy_patterns_are_enforced_without_generation() {
 
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["src"],
@@ -1640,9 +1658,9 @@ fn inline_policy_patterns_are_enforced_without_generation() {
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0995-inline-policy.md"),
+        root.join("docs/decisions/20261117-inline-policy.md"),
         r#"---
-id: ADR-0995
+id: DEC-20261117-inline-policy
 kind: decision
 title: Inline policy
 status: accepted
@@ -1665,16 +1683,20 @@ policy:
         .args(["check", "--filter", "policy-violation"])
         .assert()
         .failure()
-        .stdout(predicate::str::contains("ADR-0995 policy"))
+        .stdout(predicate::str::contains(
+            "DEC-20261117-inline-policy policy",
+        ))
         .stdout(predicate::str::contains("println!"));
     criv(root)
         .args(["enforce", "--stage", "commit"])
         .assert()
         .failure()
-        .stdout(predicate::str::contains("ADR-0995 policy"));
+        .stdout(predicate::str::contains(
+            "DEC-20261117-inline-policy policy",
+        ));
     criv(root).args(["watch", "--once"]).assert().success();
     let state = fs::read_to_string(root.join(".criv/state.json")).unwrap();
-    assert!(state.contains("ADR-0995/no-println"));
+    assert!(state.contains("DEC-20261117-inline-policy/no-println"));
     assert!(state.contains("src/lib.rs"));
 }
 
@@ -1735,9 +1757,9 @@ fn typescript_and_rust_rule_policies_accept_compliant_code_and_reject_each_viola
                     pattern: self.second.get($KEY)
                     stopBy: end"#;
     fs::write(
-        root.join("docs/adr/0900-rule-policy-fixture.md"),
+        root.join("docs/decisions/20260812-rule-policy-fixture.md"),
         format!(
-            "---\nid: ADR-0900\nkind: decision\ntitle: Rule policy fixture\nstatus: accepted\ndate: 2026-08-12\ngoverns:\n  - src/editor.ts\n  - src/lookup.rs\npolicy:\n{policy}\n---\n\n# Rule policy fixture\n"
+            "---\nid: DEC-20260812-rule-policy-fixture\nkind: decision\ntitle: Rule policy fixture\nstatus: accepted\ndate: 2026-08-12\ngoverns:\n  - src/editor.ts\n  - src/lookup.rs\npolicy:\n{policy}\n---\n\n# Rule policy fixture\n"
         ),
     )
     .unwrap();
@@ -1767,17 +1789,23 @@ impl Lookup {
     fs::write(root.join("src/lookup.rs"), valid_rust).unwrap();
 
     criv(root)
-        .args(["check", "--filter", "ADR-0900"])
+        .args(["check", "--filter", "DEC-20260812-rule-policy-fixture"])
         .assert()
         .success();
 
     let reject = |file: &str, valid: &str, id: &str, source: String| {
         fs::write(root.join(file), source).unwrap();
         criv(root)
-            .args(["check", "--filter", &format!("ADR-0900/{id}")])
+            .args([
+                "check",
+                "--filter",
+                &format!("DEC-20260812-rule-policy-fixture/{id}"),
+            ])
             .assert()
             .failure()
-            .stdout(predicate::str::contains(format!("ADR-0900/{id}")));
+            .stdout(predicate::str::contains(format!(
+                "DEC-20260812-rule-policy-fixture/{id}"
+            )));
         fs::write(root.join(file), valid).unwrap();
     };
     let ts = "src/editor.ts";
@@ -1824,7 +1852,7 @@ fn check_and_ci_enforcement_scan_the_same_policy_ids_and_paths() {
 
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["src"],
@@ -1834,9 +1862,9 @@ fn check_and_ci_enforcement_scan_the_same_policy_ids_and_paths() {
     fs::write(root.join("src/left.rs"), "fn left() {}\nstruct Left;\n").unwrap();
     fs::write(root.join("src/right.rs"), "fn right() {}\nstruct Right;\n").unwrap();
     fs::write(
-        root.join("docs/adr/0991-policy-parity.md"),
+        root.join("docs/decisions/20261117-policy-parity.md"),
         r#"---
-id: ADR-0991
+id: DEC-20261117-policy-parity
 kind: decision
 title: Policy parity
 status: accepted
@@ -1872,10 +1900,10 @@ policy:
     let enforce_stdout = String::from_utf8(enforce.stdout).unwrap();
 
     for expected in [
-        "src/left.rs:1: ADR-0991 policy `ADR-0991/functions`",
-        "src/right.rs:1: ADR-0991 policy `ADR-0991/functions`",
-        "src/left.rs:2: ADR-0991 policy `ADR-0991/structs`",
-        "src/right.rs:2: ADR-0991 policy `ADR-0991/structs`",
+        "src/left.rs:1: DEC-20261117-policy-parity policy `DEC-20261117-policy-parity/functions`",
+        "src/right.rs:1: DEC-20261117-policy-parity policy `DEC-20261117-policy-parity/functions`",
+        "src/left.rs:2: DEC-20261117-policy-parity policy `DEC-20261117-policy-parity/structs`",
+        "src/right.rs:2: DEC-20261117-policy-parity policy `DEC-20261117-policy-parity/structs`",
     ] {
         assert!(
             check_stdout.contains(expected),
@@ -1896,7 +1924,7 @@ fn elixir_check_and_ci_enforcement_scan_ex_and_exs_with_both_language_names() {
     init(root);
     fs::create_dir_all(root.join("lib")).unwrap();
     fs::create_dir_all(root.join("test")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(root, vec!["lib", "test"], Vec::new(), true);
     fs::write(
         root.join("lib/sample.ex"),
@@ -1909,9 +1937,9 @@ fn elixir_check_and_ci_enforcement_scan_ex_and_exs_with_both_language_names() {
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0992-elixir-policy-parity.md"),
+        root.join("docs/decisions/20261117-elixir-policy-parity.md"),
         r#"---
-id: ADR-0992
+id: DEC-20261117-elixir-policy-parity
 kind: decision
 title: Elixir policy parity
 status: accepted
@@ -1948,8 +1976,11 @@ policy:
     let enforce_stdout = String::from_utf8(enforce.stdout).unwrap();
 
     for path in ["lib/sample.ex:2", "test/sample_test.exs:2"] {
-        for policy in ["ADR-0992/inspect-pattern", "ADR-0992/inspect-rule"] {
-            let expected = format!("{path}: ADR-0992 policy `{policy}`");
+        for policy in [
+            "DEC-20261117-elixir-policy-parity/inspect-pattern",
+            "DEC-20261117-elixir-policy-parity/inspect-rule",
+        ] {
+            let expected = format!("{path}: DEC-20261117-elixir-policy-parity policy `{policy}`");
             assert!(
                 check_stdout.contains(&expected),
                 "missing from check: {expected}"
@@ -1969,7 +2000,7 @@ fn non_accepted_inline_policies_do_not_block_or_register_state() {
 
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["src"],
@@ -1982,9 +2013,9 @@ fn non_accepted_inline_policies_do_not_block_or_register_state() {
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0994-draft-policy.md"),
+        root.join("docs/decisions/20261117-proposed-inline-policy.md"),
         r#"---
-id: ADR-0994
+id: DEC-20261117-proposed-inline-policy
 kind: decision
 title: Proposed inline policy
 status: draft
@@ -2025,7 +2056,7 @@ It is not active yet.
         .success();
     criv(root).args(["watch", "--once"]).assert().success();
     let state = fs::read_to_string(root.join(".criv/state.json")).unwrap();
-    assert!(!state.contains("ADR-0994/no-println"));
+    assert!(!state.contains("DEC-20261117-proposed-inline-policy/no-println"));
 }
 
 #[test]
@@ -2039,7 +2070,7 @@ fn adr_enforcement_preserves_text_json_repairs_and_failure_priority() {
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/lib.rs"), "pub fn base() {}\n").unwrap();
     fs::write(
-        root.join("docs/adr/20260802-base.md"),
+        root.join("docs/decisions/20260802-base.md"),
         adr("20260802-base", "Base", "base"),
     )
     .unwrap();
@@ -2050,18 +2081,18 @@ fn adr_enforcement_preserves_text_json_repairs_and_failure_priority() {
         .success();
     git(root, &["commit", "-m", "base"]);
     fs::write(
-        root.join("docs/adr/20260802-base.md"),
+        root.join("docs/decisions/20260802-base.md"),
         adr("20260802-base", "Base", "edited"),
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/README.md"),
+        root.join("docs/decisions/README.md"),
         "---\nid: broken\nkind: doc\ntitle: Broken\n---\n\nSee [[missing]].\n",
     )
     .unwrap();
     git(root, &["add", "."]);
-    let violation = "docs/adr/20260802-base.md: ADR files are immutable; add a new ADR with `supersedes` instead of modifying an existing one";
-    let repair = "Restore the accepted ADR, and record the change in a new ADR with `supersedes:`.";
+    let violation = "docs/decisions/20260802-base.md: decision files are immutable; add a new decision with `supersedes` instead of modifying an existing one";
+    let repair = "Restore the accepted decision, and record the change in a new decision with `supersedes:`.";
     let text = criv(root)
         .args(["enforce", "--stage", "commit"])
         .assert()
@@ -2072,7 +2103,11 @@ fn adr_enforcement_preserves_text_json_repairs_and_failure_priority() {
     assert!(stdout.contains("2 staged files (Git comparison HEAD..:)"));
     assert!(stdout.ends_with(&format!("{violation}\n")));
     let stderr = String::from_utf8(text.stderr).unwrap();
-    assert!(stderr.contains("[adr-immutability-violation] 1 ADR immutability violation(s) found"));
+    assert!(
+        stderr.contains(
+            "[decision-immutability-violation] 1 decision immutability violation(s) found"
+        )
+    );
     assert!(stderr.contains(&format!("fix: {repair}")));
     let output = criv(root)
         .args(["enforce", "--stage", "commit", "--format", "json"])
@@ -2085,7 +2120,7 @@ fn adr_enforcement_preserves_text_json_repairs_and_failure_priority() {
     assert_eq!(report["stage"], "commit");
     assert_eq!(report["changed_files"], 2);
     assert!(report["errors"].as_u64().unwrap() > 0);
-    assert_eq!(report["code"], "adr-immutability-violation");
+    assert_eq!(report["code"], "decision-immutability-violation");
     assert_eq!(report["fix"], repair);
     assert_eq!(report["violations"], serde_json::json!([violation]));
 }
@@ -2098,7 +2133,7 @@ fn commit_enforcement_scans_staged_governed_policy_files() {
     init(root);
     git_repository(root, "main");
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["src"],
@@ -2112,9 +2147,9 @@ fn commit_enforcement_scans_staged_governed_policy_files() {
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0993-staged-policy.md"),
+        root.join("docs/decisions/20261117-staged-policy.md"),
         r#"---
-id: ADR-0993
+id: DEC-20261117-staged-policy
 kind: decision
 title: Staged policy
 status: accepted
@@ -2168,7 +2203,9 @@ Staged violations fail.
         .args(["enforce", "--stage", "commit"])
         .assert()
         .failure()
-        .stdout(predicate::str::contains("ADR-0993 policy"))
+        .stdout(predicate::str::contains(
+            "DEC-20261117-staged-policy policy",
+        ))
         .stdout(predicate::str::contains("src/clean.rs"));
 }
 
@@ -2247,7 +2284,7 @@ fn commit_enforcement_respects_selector_governed_policy_files() {
     init(root);
     git_repository(root, "main");
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     write_criv_config(
         root,
         vec!["src"],
@@ -2256,9 +2293,9 @@ fn commit_enforcement_respects_selector_governed_policy_files() {
     );
     fs::write(root.join("src/lib.rs"), "pub fn run() {}\n").unwrap();
     fs::write(
-        root.join("docs/adr/0992-selector-staged-policy.md"),
+        root.join("docs/decisions/20261117-selector-staged-policy.md"),
         r#"---
-id: ADR-0992
+id: DEC-20261117-selector-staged-policy
 kind: decision
 title: Selector staged policy
 status: accepted
@@ -2290,7 +2327,9 @@ policy:
         .args(["enforce", "--stage", "commit"])
         .assert()
         .failure()
-        .stdout(predicate::str::contains("ADR-0992 policy"))
+        .stdout(predicate::str::contains(
+            "DEC-20261117-selector-staged-policy policy",
+        ))
         .stdout(predicate::str::contains("src/lib.rs"));
 }
 
@@ -2310,7 +2349,7 @@ fn import_policy_denies_grouped_and_aliased_rust_imports() {
         root.join("criv.toml"),
         r#"[vault]
 docs = "docs"
-adr = "adr"
+decisions = "decisions"
 
 [source]
 roots = ["src"]
@@ -2375,15 +2414,15 @@ fn long_running_watch_rebuilds_docs_sources_bursts_and_recovers() {
     watch.wait_until_running();
 
     fs::write(
-        root.join("docs/adr/0001-live-note.md"),
-        "---\nid: ADR-0001\nkind: decision\nstatus: draft\ntitle: Live note\n---\n\n# Live note\n",
+        root.join("docs/decisions/20261117-live-note.md"),
+        "---\nid: DEC-20261117-live-note\nkind: decision\nstatus: draft\ntitle: Live note\n---\n\n# Live note\n",
     )
     .unwrap();
     wait_for_state(&mut watch, root, "the docs update", |state| {
         state["graph"]["nodes"].as_array().is_some_and(|nodes| {
             nodes
                 .iter()
-                .any(|node| node["id"].as_str() == Some("note:ADR-0001"))
+                .any(|node| node["id"].as_str() == Some("note:DEC-20261117-live-note"))
         })
     });
 
@@ -2464,16 +2503,16 @@ fn live_watch_replaces_configuration_source_catalog_and_docs_root_together() {
     watch.wait_until_running();
 
     fs::create_dir_all(root.join("generated")).unwrap();
-    fs::create_dir_all(root.join("knowledge/adr")).unwrap();
+    fs::create_dir_all(root.join("knowledge/decisions")).unwrap();
     fs::write(root.join("generated/new.rs"), "pub fn new_source() {}\n").unwrap();
     fs::write(
-        root.join("knowledge/adr/README.md"),
+        root.join("knowledge/decisions/README.md"),
         "---\nid: new-doc\nkind: doc\ntitle: New docs root\n---\n\n# New docs root\n",
     )
     .unwrap();
     fs::write(
         root.join("criv.toml"),
-        "[vault]\ndocs = \"knowledge\"\nadr = \"adr\"\n\n[source]\nroots = [\"generated\"]\nexclude = [\"**/target/**\"]\n\n[index]\nsource = true\n",
+        "[vault]\ndocs = \"knowledge\"\ndecisions = \"decisions\"\n\n[source]\nroots = [\"generated\"]\nexclude = [\"**/target/**\"]\n\n[index]\nsource = true\n",
     )
     .unwrap();
 
@@ -2502,12 +2541,12 @@ fn live_watch_rebuilds_each_configuration_dimension_and_matches_one_shot() {
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
     fs::create_dir_all(root.join("alt")).unwrap();
-    fs::create_dir_all(root.join("knowledge/adr")).unwrap();
+    fs::create_dir_all(root.join("knowledge/decisions")).unwrap();
     fs::write(root.join("src/old.rs"), "pub fn old_source() {}\n").unwrap();
     fs::write(root.join("alt/visible.rs"), "pub fn visible() {}\n").unwrap();
     fs::write(root.join("alt/hidden.rs"), "pub fn hidden() {}\n").unwrap();
     fs::write(
-        root.join("knowledge/adr/README.md"),
+        root.join("knowledge/decisions/README.md"),
         "---\nid: configured-docs\nkind: doc\ntitle: Configured docs\n---\n\n# Configured docs\n",
     )
     .unwrap();
@@ -2562,13 +2601,13 @@ fn live_watch_recovers_when_the_configured_docs_root_appears() {
         &mut watch,
         root,
         &last_good_state,
-        "a missing configured ADR root",
+        "a missing configured decision root",
     );
 
     let staged = TempDir::new().unwrap();
-    fs::create_dir_all(staged.path().join("docs/adr")).unwrap();
+    fs::create_dir_all(staged.path().join("docs/decisions")).unwrap();
     fs::write(
-        staged.path().join("docs/adr/README.md"),
+        staged.path().join("docs/decisions/README.md"),
         "---\nid: recovered-docs\nkind: doc\ntitle: Recovered docs\n---\n\n# Recovered docs\n",
     )
     .unwrap();
@@ -2836,7 +2875,7 @@ fn write_criv_config_with_docs(
     let config = toml::toml! {
         [vault]
         docs = docs
-        adr = "adr"
+        decisions = "decisions"
 
         [source]
         roots = roots
@@ -2861,7 +2900,7 @@ fn replace_config(root: &Path, contents: &str) {
 
 fn source_governance_adr(governs: &str) -> String {
     format!(
-        "---\nid: ADR-0099\nkind: decision\ntitle: Source governance\nstatus: accepted\ndate: 2026-08-03\ngoverns:\n  - {governs}\n---\n\n# Source governance\n\n## Context\n\nThe old path stays in prose: src/old.rs.\n\n## Decision\n\nGovern the selected source path.\n\n## Consequences\n\nChanges require a decision.\n"
+        "---\nid: DEC-20260803-source-governance\nkind: decision\ntitle: Source governance\nstatus: accepted\ndate: 2026-08-03\ngoverns:\n  - {governs}\n---\n\n# Source governance\n\n## Context\n\nThe old path stays in prose: src/old.rs.\n\n## Decision\n\nGovern the selected source path.\n\n## Consequences\n\nChanges require a decision.\n"
     )
 }
 
@@ -2871,7 +2910,7 @@ fn source_reconcile_fixture(root: &Path, governs: &str) {
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/old.rs"), "pub fn governed() {}\n").unwrap();
     fs::write(
-        root.join("docs/adr/0099-source-governance.md"),
+        root.join("docs/decisions/20260803-source-governance.md"),
         source_governance_adr(governs),
     )
     .unwrap();
@@ -2883,7 +2922,7 @@ fn source_reconcile_fixture(root: &Path, governs: &str) {
 fn query_fixture(root: &Path) {
     init(root);
     fs::create_dir_all(root.join("src")).unwrap();
-    fs::create_dir_all(root.join("docs/adr")).unwrap();
+    fs::create_dir_all(root.join("docs/decisions")).unwrap();
     fs::write(
         root.join("src/lib.rs"),
         "pub fn run() {\n    helper();\n}\n\nfn helper() {}\n",
@@ -2896,9 +2935,9 @@ fn query_fixture(root: &Path) {
         true,
     );
     fs::write(
-        root.join("docs/adr/0001-test-decision.md"),
+        root.join("docs/decisions/20261117-test-decision.md"),
         r"---
-id: ADR-0001
+id: DEC-20261117-test-decision
 kind: decision
 title: Test decision
 status: accepted
@@ -2923,9 +2962,9 @@ The source is governed.
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0002-guide.md"),
+        root.join("docs/decisions/20261117-guide.md"),
         r"---
-id: ADR-0002
+id: DEC-20261117-guide
 kind: decision
 status: accepted
 title: Guide
@@ -2942,7 +2981,7 @@ A guide is needed.
 
 ## Decision
 
-This cites [[0001-test-decision]] and mentions [[src/lib.rs#fn:helper]].
+This cites [[20261117-test-decision]] and mentions [[src/lib.rs#fn:helper]].
 
 ## Consequences
 
@@ -2951,9 +2990,9 @@ The source is documented.
     )
     .unwrap();
     fs::write(
-        root.join("docs/adr/0003-orphan.md"),
+        root.join("docs/decisions/20261117-orphan.md"),
         r"---
-id: ADR-0003
+id: DEC-20261117-orphan
 kind: decision
 status: accepted
 title: Orphan
@@ -2989,12 +3028,12 @@ fn source_reconcile_checks_commits_and_passes_receipt_free_ci_enforcement() {
     let rename_head = git_stdout(root, &["rev-parse", "HEAD"]);
 
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main", "--check"])
+        .args(["decision", "reconcile-sources", "--base", "main", "--check"])
         .assert()
         .failure()
         .stdout(predicate::str::contains("src/old.rs -> src/new.rs"))
         .stderr(predicate::str::contains(
-            "criv adr reconcile-sources --base main",
+            "criv decision reconcile-sources --base main",
         ));
     assert_eq!(git_stdout(root, &["rev-parse", "HEAD"]), rename_head);
     assert!(
@@ -3004,17 +3043,18 @@ fn source_reconcile_checks_commits_and_passes_receipt_free_ci_enforcement() {
     );
 
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main"])
+        .args(["decision", "reconcile-sources", "--base", "main"])
         .assert()
         .success()
         .stdout(predicate::str::contains("source reconciliation committed"));
 
-    let adr = fs::read_to_string(root.join("docs/adr/0099-source-governance.md")).unwrap();
+    let adr =
+        fs::read_to_string(root.join("docs/decisions/20260803-source-governance.md")).unwrap();
     assert!(adr.contains("  - \"src/new.rs\""));
     assert!(adr.contains("The old path stays in prose: src/old.rs."));
     assert_eq!(
         git_stdout(root, &["show", "-s", "--format=%s", "HEAD"]).trim(),
-        "docs(adr): reconcile renamed source scopes"
+        "docs(decisions): reconcile renamed source scopes"
     );
     assert_eq!(
         git_stdout(
@@ -3022,7 +3062,7 @@ fn source_reconcile_checks_commits_and_passes_receipt_free_ci_enforcement() {
             &["diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"]
         )
         .trim(),
-        "docs/adr/0099-source-governance.md"
+        "docs/decisions/20260803-source-governance.md"
     );
     assert!(root.join(".criv/source-reconcile.json").exists());
     assert!(
@@ -3075,7 +3115,7 @@ fn source_reconcile_checks_commits_and_passes_receipt_free_ci_enforcement() {
         .assert()
         .success();
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main", "--check"])
+        .args(["decision", "reconcile-sources", "--base", "main", "--check"])
         .assert()
         .success()
         .stdout(predicate::str::contains("no reconciliation is required"));
@@ -3090,11 +3130,13 @@ fn source_reconcile_refuses_deletion_and_points_to_a_successor_adr() {
     git(root, &["commit", "-m", "refactor: delete governed source"]);
 
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main", "--check"])
+        .args(["decision", "reconcile-sources", "--base", "main", "--check"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("was deleted"))
-        .stderr(predicate::str::contains("accepted ADR with `supersedes:`"));
+        .stderr(predicate::str::contains(
+            "accepted decision with `supersedes:`",
+        ));
 }
 
 #[test]
@@ -3104,7 +3146,7 @@ fn source_reconcile_refuses_dirty_and_unsupported_transactions() {
         let root = temp.path();
         source_reconcile_fixture(root, "src/old.rs");
         if expected == "block YAML sequence" {
-            let path = root.join("docs/adr/0099-source-governance.md");
+            let path = root.join("docs/decisions/20260803-source-governance.md");
             let contents = fs::read_to_string(&path).unwrap();
             fs::write(
                 path,
@@ -3120,7 +3162,7 @@ fn source_reconcile_refuses_dirty_and_unsupported_transactions() {
         }
 
         criv(root)
-            .args(["adr", "reconcile-sources", "--base", "main"])
+            .args(["decision", "reconcile-sources", "--base", "main"])
             .assert()
             .failure()
             .stderr(predicate::str::contains(expected));
@@ -3134,7 +3176,7 @@ fn source_reconcile_rolls_back_validation_failure() {
     source_reconcile_fixture(root, "src/old.rs");
     git(root, &["mv", "src/old.rs", "src/new.rs"]);
     fs::write(
-        root.join("docs/adr/README.md"),
+        root.join("docs/decisions/README.md"),
         doc("broken", "Broken", "See [[missing-note]]."),
     )
     .unwrap();
@@ -3143,16 +3185,17 @@ fn source_reconcile_rolls_back_validation_failure() {
         root,
         &["commit", "-m", "refactor: rename with known invalid doc"],
     );
-    let before = fs::read_to_string(root.join("docs/adr/0099-source-governance.md")).unwrap();
+    let before =
+        fs::read_to_string(root.join("docs/decisions/20260803-source-governance.md")).unwrap();
 
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main"])
+        .args(["decision", "reconcile-sources", "--base", "main"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("vault validation failed"));
 
     assert_eq!(
-        fs::read_to_string(root.join("docs/adr/0099-source-governance.md")).unwrap(),
+        fs::read_to_string(root.join("docs/decisions/20260803-source-governance.md")).unwrap(),
         before
     );
     assert!(!root.join(".criv/source-reconcile.json").exists());
@@ -3171,14 +3214,17 @@ fn source_reconcile_history_proof_rejects_extra_adr_edits() {
     git(root, &["mv", "src/old.rs", "src/new.rs"]);
     git(root, &["commit", "-m", "refactor: rename governed source"]);
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main"])
+        .args(["decision", "reconcile-sources", "--base", "main"])
         .assert()
         .success();
-    let path = root.join("docs/adr/0099-source-governance.md");
+    let path = root.join("docs/decisions/20260803-source-governance.md");
     let contents = fs::read_to_string(&path).unwrap();
     let modified = contents.replace("# Source governance", "# Changed governance");
     fs::write(&path, &modified).unwrap();
-    git(root, &["add", "docs/adr/0099-source-governance.md"]);
+    git(
+        root,
+        &["add", "docs/decisions/20260803-source-governance.md"],
+    );
 
     let receipt_path = root.join(".criv/source-reconcile.json");
     let mut receipt: serde_json::Value =
@@ -3219,9 +3265,11 @@ fn source_reconcile_history_proof_rejects_extra_adr_edits() {
         .assert()
         .failure()
         .stdout(predicate::str::contains(
-            "docs/adr/0099-source-governance.md: ADR files are immutable",
+            "docs/decisions/20260803-source-governance.md: decision files are immutable",
         ))
-        .stderr(predicate::str::contains("[adr-immutability-violation]"));
+        .stderr(predicate::str::contains(
+            "[decision-immutability-violation]",
+        ));
 }
 
 #[test]
@@ -3233,16 +3281,17 @@ fn source_reconcile_requires_identity_before_mutating() {
     git(root, &["commit", "-m", "refactor: rename governed source"]);
     git(root, &["config", "user.name", ""]);
     git(root, &["config", "user.email", ""]);
-    let before = fs::read_to_string(root.join("docs/adr/0099-source-governance.md")).unwrap();
+    let before =
+        fs::read_to_string(root.join("docs/decisions/20260803-source-governance.md")).unwrap();
 
     criv(root)
-        .args(["adr", "reconcile-sources", "--base", "main"])
+        .args(["decision", "reconcile-sources", "--base", "main"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("commit identity is unavailable"));
 
     assert_eq!(
-        fs::read_to_string(root.join("docs/adr/0099-source-governance.md")).unwrap(),
+        fs::read_to_string(root.join("docs/decisions/20260803-source-governance.md")).unwrap(),
         before
     );
     assert!(!root.join(".criv/source-reconcile.json").exists());
@@ -3255,6 +3304,6 @@ fn source_reconcile_requires_identity_before_mutating() {
 
 fn adr(id: &str, title: &str, slug: &str) -> String {
     format!(
-        "---\nid: ADR-{id}\nkind: decision\ntitle: {title}\nstatus: accepted\ndate: 2026-08-02\n---\n\n# {title}\n\n## Context\n\nA decision is needed.\n\n## Decision\n\n{slug}\n\n## Consequences\n\nThe decision governs the vault.\n"
+        "---\nid: DEC-{id}\nkind: decision\ntitle: {title}\nstatus: accepted\ndate: 2026-08-02\n---\n\n# {title}\n\n## Context\n\nA decision is needed.\n\n## Decision\n\n{slug}\n\n## Consequences\n\nThe decision governs the vault.\n"
     )
 }

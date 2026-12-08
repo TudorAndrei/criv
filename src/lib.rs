@@ -10,9 +10,9 @@
     )
 )]
 
-mod adr;
 mod check;
 mod config;
+mod decision;
 mod diagnostic;
 mod discovery;
 mod enforce;
@@ -22,6 +22,7 @@ mod identity;
 mod init;
 mod install;
 mod markdown;
+mod migrate;
 mod policy_scan;
 mod query;
 mod repository;
@@ -84,7 +85,7 @@ impl CrivError {
     }
 }
 
-/// Connect architectural decisions to the code they govern, and enforce them
+/// Connect decision records to the code they govern, and enforce them
 #[derive(Debug, Cli)]
 #[usage(bin = "criv", version, unknown_flags = "error")]
 struct CrivCli {
@@ -101,7 +102,8 @@ enum Command {
     Init(init::InitOptions),
     /// Install the optional local viewer into a selected editor.
     InstallEditor(install::InstallEditorOptions),
-    Adr(adr::AdrOptions),
+    Decision(decision::DecisionOptions),
+    Migrate(migrate::MigrateOptions),
     Check(check::CheckOptions),
     Query(query::QueryOptions),
     Watch(watch::WatchOptions),
@@ -153,7 +155,8 @@ pub fn run(args: &[String]) -> Result<()> {
         }
         Some(Command::Init(options)) => init::run(cwd, &options),
         Some(Command::InstallEditor(options)) => install::install_editor(&options),
-        Some(Command::Adr(options)) => adr::run(cwd, &options),
+        Some(Command::Decision(options)) => decision::run(cwd, &options),
+        Some(Command::Migrate(options)) => migrate::run(cwd, &options),
         Some(Command::Check(options)) => check::run(cwd, &options),
         Some(Command::Query(options)) => query::run(cwd, options),
         Some(Command::Watch(options)) => watch::run(cwd, &options),
