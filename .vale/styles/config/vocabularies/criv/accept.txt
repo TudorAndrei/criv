@@ -66,6 +66,7 @@ H?EEx
 (?i)indexmap
 (?i)initializers?
 (?i)inspectable
+(?i)jactionlint
 JSON
 JUnit
 (?i)layouted
@@ -95,6 +96,7 @@ mdBook
 (?i)pasteable
 PDFs
 (?i)phf
+(?i)pinact
 Pkl
 (?i)postinstall
 (?i)precommit

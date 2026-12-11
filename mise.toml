@@ -17,10 +17,10 @@ rust = [
 # Put standalone npm before Node's bundled npm on PATH.
 "npm:npm" = "12.2.1"
 node = "26.13.0"
-hk = "2.10.0"
-actionlint = "1.7.12"
+hk = "2.16.0"
+"aqua:jdx/jactionlint" = "2.7.1"
+pinact = "5.0.2"
 shellcheck = "0.11.0"
-"aqua:zizmorcore/zizmor" = "1.31.1"
 "aqua:drager/wasm-pack" = "0.15.1"
 cocogitto = "7.0.0"
 "github:crate-ci/cargo-release" = "1.1.7"
@@ -56,6 +56,10 @@ postinstall = "hk install --mise"
 [tasks.fix]
 description = "Run hk fixes against modified files"
 run = "hk fix"
+
+[tasks.update-actions]
+description = "Update pinned GitHub Actions to their latest releases"
+run = 'GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token)}" pinact run --update --verify-comment'
 
 [tasks.release-plan]
 description = "Show the next SemVer version from conventional commits"

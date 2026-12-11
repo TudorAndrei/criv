@@ -24,12 +24,13 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       release-tooling: ${{ steps.classify.outputs.release-tooling }}
       site: ${{ steps.classify.outputs.site }}
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -72,12 +73,13 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       CARGO_BUILD_JOBS: "2"
       HK_TIMING_JSON: hk-timing.json
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -111,7 +113,7 @@ jobs:
         run: hk check --all
       - name: Upload hk timing report
         if: ${{ always() }}
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hk-timing-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.HK_TIMING_JSON }}
@@ -135,9 +137,10 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Restore npm downloads
@@ -163,9 +166,10 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Restore npm downloads
@@ -191,9 +195,10 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Restore npm downloads
@@ -220,13 +225,14 @@ jobs:
       contents: read
     needs: changes
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Skip site build for unrelated changes
         if: needs.changes.outputs.site != 'true'
         run: echo "No site input changed."
       - name: Checkout
         if: needs.changes.outputs.site == 'true'
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up site tools
@@ -250,9 +256,10 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Lint docs with Vale
@@ -273,9 +280,10 @@ jobs:
       actions: write
       contents: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -298,13 +306,14 @@ jobs:
       contents: read
     needs: changes
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Skip release tooling smoke tests for unrelated changes
         if: needs.changes.outputs.release-tooling != 'true'
         run: echo "No release tooling input changed."
       - name: Checkout
         if: needs.changes.outputs.release-tooling == 'true'
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up build tools
@@ -322,6 +331,7 @@ jobs:
   check:
     name: Repository checks
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     needs:
       - changes
       - commits
@@ -371,6 +381,7 @@ jobs:
       actions: write
       contents: read
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -385,7 +396,7 @@ jobs:
             runner: windows-2025
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up build tools
@@ -405,9 +416,10 @@ jobs:
       actions: write
       contents: read
     runs-on: windows-2025
+    timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up build tools
@@ -429,9 +441,10 @@ jobs:
       actions: write
       contents: read
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up build tools

@@ -26,9 +26,8 @@ mise install
 
 The mise postinstall hook runs `hk install --mise`, so Git hook execution goes
 through `mise x` and uses the pinned tool versions, including hk, Rust 1.99.1,
-and actionlint. GitHub Actions security analysis is pinned here too: zizmor
-checks workflow, composite action, and Dependabot definitions for risky CI/CD
-patterns. On Linux and macOS, Hawk uses its matching Rust 1.99.0 toolchain to check whether public Rust APIs
+and jactionlint. jactionlint checks workflow, composite action, and
+Dependabot definitions for both correctness and risky CI/CD patterns. On Linux and macOS, Hawk uses its matching Rust 1.99.0 toolchain to check whether public Rust APIs
 are required by the shipped `criv` binary. Release tooling is also pinned here:
 Cocogitto calculates the next SemVer version from conventional commits, and
 cargo-release updates Cargo workspace versions. hk 2 evaluates `hk.pkl` with its
@@ -41,10 +40,23 @@ workflow and shell linters. `pre-commit` adds gitleaks on the staged changes,
 and `check` adds gitleaks on the Git history. `hk fix` does not stage its
 changes; pass `--stage` to stage them.
 
-Workflow YAML under `.github/workflows/` is checked with actionlint in
-`pre-commit` and the full `check` hook. zizmor runs in offline mode in the same
-hooks so local validation does not require a GitHub token or network access.
-This follow-up hook decision is [[0018-offline-zizmor-actions-security-check|ADR-0018]].
+Workflow YAML under `.github/workflows/`, the composite actions, and the
+Dependabot configuration are checked with jactionlint in `pre-commit`, `fix`,
+and the full `check` hook. It runs offline, so local validation does not
+require a GitHub token or network access. Every job must set
+`timeout-minutes`.
+
+Actions are pinned to full commit SHAs with version comments. To move every
+pin to the newest release, run:
+
+```sh
+mise run update-actions
+```
+
+The task runs pinact and needs GitHub API access; it uses `GITHUB_TOKEN` or
+the `gh` login. Read the release notes of any major version change before you
+commit it. See
+[[20261211-lint-github-actions-with-jactionlint-and-keep-actions-current-with-pinact|DEC-20261211-lint-github-actions-with-jactionlint-and-keep-actions-current-with-pinact]].
 
 ## Prose lint
 
@@ -150,10 +162,8 @@ Pull requests restore only. Core owns Linux Cargo and npm downloads; Windows
 and macOS watch jobs own their Cargo download caches.
 
 Workflows use GitHub's `$/` action references, so the setup code comes from the
-workflow revision rather than the checked-out release source. Pinned actionlint
-predates that spelling. `scripts/lint-workflows.sh` translates uses lines only
-for its input parser, retaining local action/input validation. zizmor checks the
-original workflow and composite-action files.
+workflow revision rather than the checked-out release source. jactionlint reads
+that spelling directly.
 
 ## Running criv from a hook runner
 
