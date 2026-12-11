@@ -1,5 +1,5 @@
-amends "package://github.com/jdx/hk/releases/download/v2.10.0/hk@2.10.0#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.10.0/hk@2.10.0#/Builtins.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Builtins.pkl"
 
 local large_files = Builtins.check_added_large_files
 
@@ -98,26 +98,9 @@ local cargo_deny = new Step {
   check = "cargo deny --locked check"
 }
 
-local actionlint = new Step {
-  glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
-  check = "bash scripts/lint-workflows.sh"
-}
-
 local shellcheck = new Step {
   glob = List("**/*.sh")
   check = "shellcheck {{files}}"
-}
-
-local zizmor = new Step {
-  glob = List(
-    ".github/workflows/*.yml",
-    ".github/workflows/*.yaml",
-    "**/action.yml",
-    "**/action.yaml",
-    ".github/dependabot.yml",
-    ".github/dependabot.yaml",
-  )
-  check = "zizmor --offline --strict-collection ."
 }
 
 local ci_cargo_clippy = (cargo_clippy) {
@@ -140,9 +123,9 @@ steps {
   ["cargo-fmt"] = cargo_fmt
   ["toml-fmt"] = toml_fmt
   ["markdown-format"] = markdown_format
-  ["actionlint"] = actionlint
+  // Covers actionlint correctness and zizmor-style security audits offline.
+  ["jactionlint"] = Builtins.jactionlint
   ["shellcheck"] = shellcheck
-  ["zizmor"] = zizmor
 }
 
 hooks {

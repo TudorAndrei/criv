@@ -212,3 +212,4 @@ title. Create a new draft with `criv decision new "<title>"`, per
 - [[20261122-stop-a-workflow-run-at-its-first-failure|DEC-20261122-stop-a-workflow-run-at-its-first-failure]] - Stop a workflow run at its first failure
 - [[20261122-use-thin-lto-for-the-windows-release-binary|DEC-20261122-use-thin-lto-for-the-windows-release-binary]] - Use thin LTO for the Windows release binary
 - [[20261208-transform-criv-from-adr-to-generic-decision-records|DEC-20261208-transform-criv-from-adr-to-generic-decision-records]] - Transform criv from ADR to generic decision records
+- [[20261211-lint-github-actions-with-jactionlint-and-keep-actions-current-with-pinact|DEC-20261211-lint-github-actions-with-jactionlint-and-keep-actions-current-with-pinact]] - Lint GitHub Actions with jactionlint and keep actions current with pinact
